@@ -1,4 +1,4 @@
-import { Outlet } from "react-router-dom";
+import { Link, Outlet } from "react-router-dom";
 import { Header } from "./Header";
 
 export function MainLayout() {
@@ -10,7 +10,8 @@ export function MainLayout() {
         <Outlet />
       </main>
       <footer className="border-t border-raised py-6 text-center text-sm text-muted">
-        Tercer Mando es un proyecto académico. Productos, precios y pagos son de demostración.
+        Tercer Mando es un proyecto académico. Productos, precios y pagos son de demostración.{" "}
+        <Link to="/creditos" className="underline">Créditos de fotos</Link>
       </footer>
     </div>
   );

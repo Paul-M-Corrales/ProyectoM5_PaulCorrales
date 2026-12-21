@@ -6,6 +6,7 @@ import { MainLayout } from "../components/layout/MainLayout";
 import { CartPage } from "../pages/CartPage";
 import { CatalogPage } from "../pages/CatalogPage";
 import { CheckoutPage } from "../pages/CheckoutPage";
+import { CreditsPage } from "../pages/CreditsPage";
 import { FavoritesPage } from "../pages/FavoritesPage";
 import { HomePage } from "../pages/HomePage";
 import { LoginPage } from "../pages/LoginPage";
@@ -29,6 +30,7 @@ export function AppRouter() {
           <Route path="catalogo" element={<CatalogPage />} />
           <Route path="producto/:id" element={<ProductPage />} />
           <Route path="carrito" element={<CartPage />} />
+          <Route path="creditos" element={<CreditsPage />} />
           <Route element={<ProtectedRoute />}>
             <Route path="checkout" element={<CheckoutPage />} />
             <Route path="favoritos" element={<FavoritesPage />} />
