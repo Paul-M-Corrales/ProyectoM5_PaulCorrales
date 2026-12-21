@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Propuestas de identidad</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Chakra+Petch:wght@600;700&family=Figtree:wght@400;600&family=Instrument+Sans:wght@400;600&family=Manrope:wght@400;700&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #777; font: 16px/1.5 system-ui, sans-serif; }
+  section { background: var(--bg); color: var(--ink); font-family: var(--body); padding: 32px max(20px, calc(50% - 520px)) 48px; }
+  header { display: flex; align-items: center; gap: 12px; font: 700 1.25rem var(--display); }
+  header svg { width: 36px; height: 36px; }
+  .note { opacity: .75; font-size: .85rem; margin-top: 6px; }
+  .grid { display: grid; gap: 32px; margin-top: 28px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+  h2 { font: 800 clamp(1.8rem, 5vw, 2.8rem)/1.05 var(--display); margin-bottom: 14px; }
+  button { font: 600 .95rem var(--body); border-radius: 999px; padding: 12px 22px; cursor: pointer; border: 2px solid var(--accent); transition: transform .18s, box-shadow .18s; }
+  .primary { background: var(--accent); color: var(--on); }
+  .ghost { background: transparent; color: var(--ink); }
+  button:hover { transform: translateY(-2px); box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 45%, transparent); }
+  button:active { transform: translateY(0); box-shadow: none; }
+  button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+  .card { background: var(--surface); border-radius: 20px; padding: 16px; max-width: 320px; }
+  .photo { background: var(--photo); border-radius: 12px; aspect-ratio: 4/3; display: grid; place-items: center; color: #555; font-size: .8rem; text-align: center; padding: 12px; }
+  .card h3 { font: 700 1.1rem var(--display); margin: 14px 0 4px; }
+  .price { display: flex; justify-content: space-between; align-items: baseline; margin: 10px 0 14px; font: 700 1.5rem var(--display); }
+  .price small { font: 400 .85rem var(--body); }
+  .card button { width: 100%; }
+  .swatches { display: flex; gap: 8px; margin-top: 24px; }
+  .swatches i { width: 34px; height: 34px; border-radius: 50%; border: 1px solid #8886; }
+  @media (prefers-reduced-motion: reduce) { button { transition: none; } button:hover { transform: none; } }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const themes = [
+  { key: "A", name: "Vatio", tag: "Oscuro, sobrio y técnico", fonts: "Chakra Petch + Figtree",
+    display: "'Chakra Petch'", body: "Figtree", bg: "#15171A", surface: "#1F2226", ink: "#F2EFE9",
+    accent: "#FFA62B", on: "#1A1200", photo: "#E9E7E2",
+    title: "Armá un equipo que aguante la partida larga", mark: "M22 3 8 22h9l-3 15 18-22h-10z" },
+  { key: "B", name: "Punto de Guardado", tag: "Claro y editorial", fonts: "Bricolage Grotesque + Instrument Sans",
+    display: "'Bricolage Grotesque'", body: "'Instrument Sans'", bg: "#F3F0E8", surface: "#FFFFFF", ink: "#161A2B",
+    accent: "#2B45D4", on: "#FFFFFF", photo: "#E6E2D8",
+    title: "Guardá el progreso. Cambiá el equipo.", mark: "M8 4h19l9 9v23H8zM14 4v10h13V4zM13 23h18v13H13z" },
+  { key: "C", name: "Tercer Mando", tag: "Cálido y con carácter", fonts: "Unbounded + Manrope",
+    display: "Unbounded", body: "Manrope", bg: "#241A2E", surface: "#32253F", ink: "#FBF4EC",
+    accent: "#FF705E", on: "#2A0B06", photo: "#F0E8E0",
+    title: "Siempre hay lugar para alguien más en el sillón", mark: "M6 14h28c6 0 7 20 1 20-4 0-6-7-9-7H14c-3 0-5 7-9 7-6 0-5-20 1-20z" },
+];
+document.querySelector("#app").innerHTML = themes.map((t) => `
+  <section style="--bg:${t.bg};--surface:${t.surface};--ink:${t.ink};--accent:${t.accent};--on:${t.on};--photo:${t.photo};--display:${t.display};--body:${t.body}">
+    <header><svg viewBox="0 0 40 40" aria-hidden="true"><path fill="${t.accent}" fill-rule="evenodd" d="${t.mark}"/></svg>${t.name}</header>
+    <p class="note">Opción ${t.key} · ${t.tag} · ${t.fonts}</p>
+    <div class="grid">
+      <div>
+        <h2>${t.title}</h2>
+        <p>Teclados, placas, monitores y sillas, con stock y especificaciones a la vista.</p>
+        <div class="actions"><button class="primary">Ver catálogo</button><button class="ghost">Ofertas de la semana</button></div>
+        <div class="swatches">${[t.bg, t.surface, t.ink, t.accent].map((c) => `<i style="background:${c}" title="${c}"></i>`).join("")}</div>
+      </div>
+      <article class="card">
+        <div class="photo">Aquí va la foto del producto</div>
+        <h3>Teclado mecánico K75</h3>
+        <p class="note">Switches lineales · formato 75 % · USB-C</p>
+        <p class="price">US$ 89 <small>Quedan 4</small></p>
+        <button class="primary">Agregar al carrito</button>
+      </article>
+    </div>
+  </section>`).join("");
+</script>
+</body>
+</html>
