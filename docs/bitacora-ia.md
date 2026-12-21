@@ -12,3 +12,9 @@ Registro de lo que se hizo con asistencia de IA (Claude Code), qué decidió el 
 - **Pedido:** tres alternativas navegables.
 - **Decisión (propietario):** estética de la opción A con el nombre Tercer Mando (tomado de la opción C).
 - **Verificación:** captura de pantalla de la muestra y revisión del propietario.
+
+## 3. Catálogo e imágenes (20/12/2026)
+- **Pedido:** 100+ productos con fotos de licencia libre.
+- **Proceso:** búsqueda en Wikimedia Commons, revisión visual con hojas de contacto y redacción de cada producto a partir de su foto.
+- **Descartado:** planos, diagramas, fotos de ferias y aparatos rotos que la búsqueda devolvía como resultados válidos.
+- **Verificación:** `scripts/catalog/catalog.test.ts` comprueba cantidad, duplicados, datos completos y crédito de cada foto.
