@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #15171a;
+  --color-surface: #1f2226;
+  --color-raised: #2a2e34;
+  --color-ink: #f2efe9;
+  --color-muted: #aeaaa2;
+  --color-accent: #ffa62b;
+  --color-on-accent: #1a1200;
+  --color-danger: #ff7a70;
+  --color-ok: #7fd49a;
+  --color-photo: #e9e7e2;
+  --font-display: "Chakra Petch", system-ui, sans-serif;
+  --font-sans: "Figtree", system-ui, sans-serif;
+}
+
+@layer base {
+  body { @apply bg-bg text-ink font-sans antialiased; }
+  h1, h2, h3 { @apply font-display font-bold; }
+  :focus-visible { outline: 3px solid var(--color-ink); outline-offset: 3px; }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border-2 px-5 py-2.5 font-semibold cursor-pointer;
+    transition: transform 0.18s, box-shadow 0.18s, background-color 0.18s;
+  }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 22px rgb(255 166 43 / 0.3); }
+  .btn:active:not(:disabled) { transform: translateY(0); box-shadow: none; }
+  .btn:disabled { @apply cursor-not-allowed opacity-50; }
+  .btn-primary { @apply border-accent bg-accent text-on-accent; }
+  .btn-ghost { @apply border-accent text-ink; }
+  .btn-danger { @apply border-danger text-danger; }
+  .card { @apply rounded-2xl bg-surface p-4; }
+  .input { @apply w-full rounded-xl border border-raised bg-bg px-3.5 py-2.5 text-ink placeholder:text-muted; }
+  .container-page { @apply mx-auto w-full max-w-6xl px-4; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  .btn:hover:not(:disabled) { transform: none; }
+}
