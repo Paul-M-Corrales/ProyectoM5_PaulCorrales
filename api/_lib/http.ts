@@ -1,0 +1,44 @@
+import { adminAuth, adminDb } from "./admin.js";
+
+export class HttpError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+  }
+}
+
+export interface Caller {
+  uid: string;
+  email: string;
+  name: string;
+  isAdmin: boolean;
+}
+
+async function authenticate(request: Request): Promise<Caller> {
+  const [scheme, token] = (request.headers.get("authorization") ?? "").split(" ");
+  if (scheme !== "Bearer" || !token) throw new HttpError(401, "Falta iniciar sesión.");
+  const decoded = await adminAuth().verifyIdToken(token).catch(() => {
+    throw new HttpError(401, "La sesión venció. Volvé a iniciar sesión.");
+  });
+  const profile = (await adminDb().doc(`users/${decoded.uid}`).get()).data();
+  return {
+    uid: decoded.uid,
+    email: decoded.email ?? "",
+    name: String(profile?.displayName ?? "Cliente"),
+    isAdmin: profile?.role === "admin",
+  };
+}
+
+/** Envuelve cada función: autentica, lee el JSON y traduce errores. */
+export function handler(run: (caller: Caller, body: unknown) => Promise<object>) {
+  return async (request: Request): Promise<Response> => {
+    try {
+      const caller = await authenticate(request);
+      const body: unknown = await request.json().catch(() => null);
+      return Response.json(await run(caller, body));
+    } catch (error) {
+      if (error instanceof HttpError) return Response.json({ error: error.message }, { status: error.status });
+      console.error(error);
+      return Response.json({ error: "Error interno." }, { status: 500 });
+    }
+  };
+}
