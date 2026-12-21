@@ -6,7 +6,7 @@ import { Button } from "../ui/Button";
 export function ProductTable({ products, onDelete }: { products: Product[]; onDelete: (p: Product) => void }) {
   if (products.length === 0) return <p className="card text-muted">No hay productos para mostrar.</p>;
   return (
-    <div className="card overflow-x-auto">
+    <div className="card relative overflow-x-auto">
       <table className="w-full min-w-xl text-left text-sm">
         <thead className="text-muted">
           <tr><th className="p-2">Nombre</th><th>Precio</th><th>Stock</th><th>Visible</th><th><span className="sr-only">Acciones</span></th></tr>

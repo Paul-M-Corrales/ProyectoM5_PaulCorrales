@@ -12,7 +12,7 @@ export function Header() {
   const { count } = useCart();
 
   return (
-    <header className="sticky top-0 z-10 border-b border-raised bg-bg/95">
+    <header className="z-10 border-b border-raised bg-bg/95 md:sticky md:top-0">
       <div className="container-page flex flex-wrap items-center justify-between gap-3 py-3">
         <Logo />
         <nav aria-label="Principal" className="flex flex-wrap items-center gap-1 text-sm font-medium">
