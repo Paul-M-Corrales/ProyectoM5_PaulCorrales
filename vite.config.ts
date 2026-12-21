@@ -21,9 +21,10 @@ export default defineConfig({
     setupFiles: "./src/test/setup.ts",
     include: ["src/**/*.test.{ts,tsx}", "api/**/*.test.ts"],
     coverage: {
+      thresholds: { lines: 85, functions: 85, statements: 85, branches: 80 },
       provider: "v8",
       include: ["src/**/*.{ts,tsx}", "api/**/*.ts"],
-      exclude: ["src/test/**", "src/types/**", "src/main.tsx", "**/*.test.*"],
+      exclude: ["src/config/**", "src/test/**", "api/_tests/**", "src/types/**", "src/main.tsx", "**/*.test.*"],
     },
   },
 });
