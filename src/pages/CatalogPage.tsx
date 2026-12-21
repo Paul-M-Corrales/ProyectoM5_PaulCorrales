@@ -1,0 +1,31 @@
+import { CatalogFiltersBar } from "../components/commerce/CatalogFiltersBar";
+import { ProductGrid } from "../components/commerce/ProductGrid";
+import { EmptyState, ErrorState, LoadingState } from "../components/feedback/States";
+import { Button } from "../components/ui/Button";
+import { useCatalog } from "../contexts/catalog/useCatalog";
+
+export function CatalogPage() {
+  const { items, filters, status, hasMore, setFilters, loadMore, reload } = useCatalog();
+
+  return (
+    <>
+      <h1 className="mb-5 text-3xl">Catálogo</h1>
+      <CatalogFiltersBar filters={filters} onChange={setFilters} />
+      {status === "loading" && <LoadingState label="Buscando productos…" />}
+      {status === "error" && <ErrorState message="No pudimos cargar el catálogo." onRetry={reload} />}
+      {status === "ready" && items.length === 0 && !hasMore && (
+        <EmptyState title="No encontramos productos con esos filtros">
+          <Button variant="ghost" onClick={() => setFilters({ search: "", categoryId: "" })}>Limpiar filtros</Button>
+        </EmptyState>
+      )}
+      <ProductGrid products={items} />
+      {hasMore && status !== "loading" && (
+        <div className="mt-8 text-center">
+          <Button variant="ghost" onClick={loadMore} disabled={status === "loadingMore"}>
+            {status === "loadingMore" ? "Cargando…" : "Ver más productos"}
+          </Button>
+        </div>
+      )}
+    </>
+  );
+}
