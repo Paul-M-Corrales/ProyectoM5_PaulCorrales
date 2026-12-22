@@ -43,9 +43,22 @@ Las claves se cargan en `.env.local` y en Vercel. Nunca se suben al repositorio 
    | `AWS_SECRET_ACCESS_KEY` | clave secreta (marcar como *Sensitive* en Vercel) |
    | `AWS_REGION` | `us-east-2` |
    | `AWS_S3_BUCKET` | `tercer-mando-pmc-productos` |
+   | `NODE_OPTIONS` | `--experimental-require-module` (ver más abajo) |
 
    Nunca con prefijo `VITE_`: ese prefijo las incluiría en el código que baja al navegador.
 5. Verificar: `npm run s3-check`.
+
+### Variable `NODE_OPTIONS` (obligatoria)
+
+Cargar también en Vercel (Production y Preview, tipo *Config*, no es un secreto):
+
+| Variable | Valor |
+|---|---|
+| `NODE_OPTIONS` | `--experimental-require-module` |
+
+Por qué: Vercel deshabilita por defecto `require()` de módulos ESM. `firebase-admin` 14 → `jwks-rsa` 4 → `jose` 6 (solo ESM) lo necesita; sin la variable, **todas** las funciones de `api/` devuelven 500 `FUNCTION_INVOCATION_FAILED` aunque las demás variables estén bien. Es la opción oficial ([documentación de Vercel](https://vercel.com/docs/functions/runtimes/node-js/advanced-node-configuration)) y permite mantener las versiones vigentes y con soporte; se descartó forzar `jose` 4 porque dejó de recibir mantenimiento. Los cambios de variables solo rigen en despliegues nuevos.
+
+Cómo diagnosticarlo: `vercel logs --scope <equipo> -p <proyecto> -q "requestPath:/api/image"` (en Hobby los registros duran poco: generar antes una petición). Si dice `ERR_REQUIRE_ESM`, falta la variable. `api/_tests/runtime.test.ts` comprueba que las dependencias cargan con ese modo y avisa si dejara de ser necesario.
 
 ## 4. Primer administrador
 
