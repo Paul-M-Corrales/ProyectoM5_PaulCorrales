@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useAsyncAction } from "../../hooks/useAsyncAction";
 import type { Category, ProductInput } from "../../types/product.types";
 import { normalizeWholeInput } from "../../utils/number-input";
@@ -21,6 +21,8 @@ export function ProductForm({ initial, categories, onSave }: Props) {
   const [numbers, setNumbers] = useState<NumberFields>({ price: initial.price ? String(initial.price) : "", stock: String(initial.stock) });
   const [numberErrors, setNumberErrors] = useState<NumberErrors>({});
   const action = useAsyncAction();
+  const [uploading, setUploading] = useState(false);
+  const onImage = useCallback((imageUrl: string) => setInput((current) => ({ ...current, imageUrl })), []);
   const form = useRef<HTMLFormElement>(null);
   // Tras un envío con errores el foco va al primer campo marcado (no mientras se corrige otro campo).
   const focusInvalid = useRef(false);
@@ -37,6 +39,7 @@ export function ProductForm({ initial, categories, onSave }: Props) {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    if (uploading) return;
     const parsed = parseNumberFields(numbers);
     const numbersOk = "values" in parsed;
     focusInvalid.current = !numbersOk;
@@ -77,9 +80,9 @@ export function ProductForm({ initial, categories, onSave }: Props) {
       <label className="flex items-center gap-2">
         <input type="checkbox" checked={input.active} onChange={(e) => set({ active: e.target.checked })} /> Visible en la tienda
       </label>
-      <ImageUploader value={input.imageUrl} onChange={(imageUrl) => set({ imageUrl })} />
+      <ImageUploader value={input.imageUrl} onChange={onImage} onBusyChange={setUploading} />
       <FormError message={action.error} />
-      <Button type="submit" disabled={action.pending}>Guardar producto</Button>
+      <Button type="submit" disabled={action.pending || uploading}>Guardar producto</Button>
     </form>
   );
 }
