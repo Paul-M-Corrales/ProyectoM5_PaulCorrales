@@ -67,9 +67,9 @@ describe("flujo de compra", () => {
     const user = userEvent.setup();
     renderWithProviders(<AppRouter />, { route: "/ingresar" });
     await user.type(await screen.findByLabelText("Correo"), "ana@test.dev");
-    await user.type(screen.getByLabelText("Contraseña"), "secreto1");
+    await user.type(screen.getByLabelText("Contraseña"), "Secreto!1");
     await user.click(screen.getByRole("button", { name: "Ingresar" }));
-    expect(authService.login).toHaveBeenCalledWith("ana@test.dev", "secreto1");
+    expect(authService.login).toHaveBeenCalledWith("ana@test.dev", "Secreto!1");
     await user.click(screen.getByRole("button", { name: "Continuar con Google" }));
     expect(authService.loginWithGoogle).toHaveBeenCalled();
   });
@@ -79,9 +79,9 @@ describe("flujo de compra", () => {
     renderWithProviders(<AppRouter />, { route: "/registrarse" });
     await user.type(await screen.findByLabelText("Nombre"), "Ana");
     await user.type(screen.getByLabelText("Correo"), "ana@test.dev");
-    await user.type(screen.getByLabelText("Contraseña"), "secreto1");
+    await user.type(screen.getByLabelText("Contraseña"), "Secreto!1");
     await user.click(screen.getByRole("button", { name: "Registrarme" }));
-    expect(authService.register).toHaveBeenCalledWith("Ana", "ana@test.dev", "secreto1");
+    expect(authService.register).toHaveBeenCalledWith("Ana", "ana@test.dev", "Secreto!1");
     backend.user = customer;
     backend.emit();
     await user.click(await screen.findByRole("button", { name: "Salir" }));

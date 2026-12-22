@@ -6,10 +6,12 @@ import { Field } from "../components/ui/Field";
 import { GoogleButton } from "../components/ui/GoogleButton";
 import { useAuth } from "../contexts/auth/useAuth";
 import { useAsyncAction } from "../hooks/useAsyncAction";
+import { PASSWORD_HINT, passwordProblem } from "../utils/password";
 
 export function RegisterPage() {
   const { user, register, loginWithGoogle } = useAuth();
   const [form, setForm] = useState({ name: "", email: "", password: "" });
+  const [touched, setTouched] = useState(false);
   const action = useAsyncAction();
   const from = (useLocation().state as { from?: string } | null)?.from ?? "/";
 
@@ -17,6 +19,8 @@ export function RegisterPage() {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    setTouched(true);
+    if (passwordProblem(form.password)) return;
     void action.run(() => register(form.name.trim(), form.email, form.password));
   };
 
@@ -29,6 +33,9 @@ export function RegisterPage() {
         onChange={(e) => setForm({ ...form, email: e.target.value })} />
       <Field label="Contraseña" type="password" autoComplete="new-password" required minLength={6} value={form.password}
         onChange={(e) => setForm({ ...form, password: e.target.value })} />
+      <p className={`-mt-2 text-sm ${touched && passwordProblem(form.password) ? "text-red-700" : ""}`} role="note">
+        {touched ? passwordProblem(form.password) ?? PASSWORD_HINT : PASSWORD_HINT}
+      </p>
       <FormError message={action.error} />
       <Button type="submit" disabled={action.pending}>Registrarme</Button>
       <GoogleButton disabled={action.pending} onClick={() => void action.run(loginWithGoogle)} />

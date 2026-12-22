@@ -14,8 +14,8 @@ vi.mock("firebase/auth", () => ({
 
 describe("auth.service", () => {
   it("delega en Firebase Auth", async () => {
-    await register("Ana", "a@b.c", "secreto1");
-    await login("a@b.c", "secreto1");
+    await register("Ana", "a@b.c", "Secreto!1");
+    await login("a@b.c", "Secreto!1");
     await loginWithGoogle();
     await logout();
     observeSession(vi.fn());
@@ -24,5 +24,11 @@ describe("auth.service", () => {
     expect(sdk.signInWithPopup).toHaveBeenCalled();
     expect(sdk.signOut).toHaveBeenCalled();
     expect(sdk.onAuthStateChanged).toHaveBeenCalled();
+  });
+
+  it("no llama a Firebase si la contraseña no cumple la política", async () => {
+    vi.mocked(sdk.createUserWithEmailAndPassword).mockClear();
+    await expect(register("Ana", "a@b.c", "secreto")).rejects.toThrow(/mayúscula/);
+    expect(sdk.createUserWithEmailAndPassword).not.toHaveBeenCalled();
   });
 });
