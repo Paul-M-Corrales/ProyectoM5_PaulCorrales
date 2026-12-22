@@ -117,22 +117,56 @@ describe("llamadas a api/ y S3", () => {
     await expect(apiPost("orders", {})).rejects.toThrow("Iniciá sesión");
   });
 
-  it("sube la imagen con la URL firmada", async () => {
-    signIn();
-    const fetchMock = vi.spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce(Response.json({ uploadUrl: "https://s3/put", publicUrl: "https://s3/img" }))
-      .mockResolvedValueOnce(new Response(null, { status: 200 }));
-    const file = new File(["x"], "a.png", { type: "image/png" });
-    await expect(uploadProductImage(file)).resolves.toBe("https://s3/img");
-    expect(fetchMock).toHaveBeenLastCalledWith("https://s3/put", expect.objectContaining({ method: "PUT", body: file }));
-  });
+  describe("subida de imágenes", () => {
+    class FakeXhr {
+      static last: FakeXhr;
+      status = 200; responseText = JSON.stringify({ imageUrl: "/api/image?key=products%2Fa.png" });
+      headers: Record<string, string> = {}; sent: unknown; method = ""; url = "";
+      upload: { onprogress?: (e: { lengthComputable: boolean; loaded: number; total: number }) => void } = {};
+      onload?: () => void; onerror?: () => void;
+      constructor() { FakeXhr.last = this; }
+      open(method: string, url: string) { this.method = method; this.url = url; }
+      setRequestHeader(name: string, value: string) { this.headers[name] = value; }
+      send(body: unknown) {
+        this.sent = body;
+        this.upload.onprogress?.({ lengthComputable: true, loaded: 1, total: 2 });
+        this.onload?.();
+      }
+    }
+    beforeEach(() => vi.stubGlobal("XMLHttpRequest", FakeXhr));
+    afterEach(() => vi.unstubAllGlobals());
 
-  it("informa archivos inválidos y rechazos de S3", async () => {
-    signIn();
-    await expect(uploadProductImage(new File(["x"], "a.gif", { type: "image/gif" }))).rejects.toThrow("JPG");
-    vi.spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce(Response.json({ uploadUrl: "u", publicUrl: "p" }))
-      .mockResolvedValueOnce(new Response(null, { status: 403 }));
-    await expect(uploadProductImage(new File(["x"], "a.png", { type: "image/png" }))).rejects.toThrow("S3");
+    it("envía el archivo al servidor con la sesión y devuelve la referencia estable", async () => {
+      signIn();
+      const file = new File(["x"], "a.png", { type: "image/png" });
+      const progress = vi.fn();
+      await expect(uploadProductImage(file, progress)).resolves.toBe("/api/image?key=products%2Fa.png");
+      const xhr = FakeXhr.last;
+      expect(xhr).toMatchObject({ method: "POST", url: "/api/upload", sent: file });
+      expect(xhr.headers).toEqual({ Authorization: "Bearer t", "Content-Type": "image/png" });
+      expect(progress).toHaveBeenCalledWith(50);
+    });
+
+    it("informa archivos inválidos antes de enviarlos", async () => {
+      signIn();
+      await expect(uploadProductImage(new File(["x"], "a.gif", { type: "image/gif" }))).rejects.toThrow("JPG");
+      await expect(uploadProductImage(new File([new Uint8Array(2 * 1024 * 1024 + 1)], "a.png", { type: "image/png" }))).rejects.toThrow("2 MB");
+    });
+
+    it("muestra el mensaje del servidor y los fallos de red", async () => {
+      signIn();
+      const file = new File(["x"], "a.png", { type: "image/png" });
+      vi.spyOn(FakeXhr.prototype, "send").mockImplementationOnce(function (this: FakeXhr) {
+        this.status = 403; this.responseText = JSON.stringify({ error: "Solo un administrador puede subir imágenes." }); this.onload?.();
+      });
+      await expect(uploadProductImage(file)).rejects.toThrow("administrador");
+      vi.spyOn(FakeXhr.prototype, "send").mockImplementationOnce(function (this: FakeXhr) { this.onerror?.(); });
+      await expect(uploadProductImage(file)).rejects.toThrow("conexión");
+    });
+
+    it("exige sesión", async () => {
+      Object.assign(auth, { currentUser: null });
+      await expect(uploadProductImage(new File(["x"], "a.png", { type: "image/png" }))).rejects.toThrow("Iniciá sesión");
+    });
   });
 });

@@ -1,7 +1,6 @@
 // @vitest-environment node
 import { POST as orderStatus } from "../order-status.js";
 import { POST as orders } from "../orders.js";
-import { POST as presign } from "../presign.js";
 import { POST as reviews } from "../reviews.js";
 import { docs, fakeDb } from "./fakeDb.js";
 
@@ -98,34 +97,5 @@ describe("api/reviews", () => {
     await call(reviews, { ...review, rating: 2 });
     expect(docs.get("products/p1")).toMatchObject({ ratingSum: 2, ratingCount: 1 });
     expect(docs.get("reviews/p1_u1")).toMatchObject({ rating: 2, userName: "Ana" });
-  });
-});
-
-describe("api/presign", () => {
-  const file = { contentType: "image/png", size: 2048 };
-
-  it("rechaza clientes y archivos inválidos", async () => {
-    expect((await call(presign, file)).status).toBe(403);
-    expect((await call(presign, { contentType: "image/svg+xml", size: 10 }, "jefe")).status).toBe(400);
-    expect((await call(presign, {}, "jefe")).status).toBe(400);
-  });
-
-  it("avisa si S3 no está configurado", async () => {
-    vi.stubEnv("S3_BUCKET", "");
-    expect((await call(presign, file, "jefe")).status).toBe(503);
-  });
-
-  it("firma tipo y tamaño sin exponer credenciales", async () => {
-    vi.stubEnv("S3_BUCKET", "bucket-de-prueba");
-    vi.stubEnv("AWS_REGION", "us-east-1");
-    vi.stubEnv("AWS_ACCESS_KEY_ID", "AKIAPRUEBA");
-    vi.stubEnv("AWS_SECRET_ACCESS_KEY", "secreto-de-prueba");
-    const { body } = await call(presign, file, "jefe");
-    const url = new URL(body.uploadUrl!);
-    expect(url.searchParams.get("X-Amz-SignedHeaders")).toContain("content-length");
-    expect(url.searchParams.get("X-Amz-SignedHeaders")).toContain("content-type");
-    expect(body.uploadUrl).not.toContain("secreto-de-prueba");
-    expect(body.uploadUrl).not.toContain("x-amz-checksum");
-    expect(body.publicUrl).toMatch(/bucket-de-prueba.*\/products\/.+\.png$/);
   });
 });

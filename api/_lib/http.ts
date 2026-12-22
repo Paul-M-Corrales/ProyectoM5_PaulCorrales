@@ -28,17 +28,24 @@ async function authenticate(request: Request): Promise<Caller> {
   };
 }
 
-/** Envuelve cada función: autentica, lee el JSON y traduce errores. */
-export function handler(run: (caller: Caller, body: unknown) => Promise<object>) {
+export function errorResponse(error: unknown): Response {
+  if (error instanceof HttpError) return Response.json({ error: error.message }, { status: error.status });
+  console.error(error);
+  return Response.json({ error: "Error interno." }, { status: 500 });
+}
+
+/** Autentica y entrega la solicitud completa (para cuerpos que no son JSON, como una imagen). */
+export function rawHandler(run: (caller: Caller, request: Request) => Promise<object>) {
   return async (request: Request): Promise<Response> => {
     try {
-      const caller = await authenticate(request);
-      const body: unknown = await request.json().catch(() => null);
-      return Response.json(await run(caller, body));
+      return Response.json(await run(await authenticate(request), request));
     } catch (error) {
-      if (error instanceof HttpError) return Response.json({ error: error.message }, { status: error.status });
-      console.error(error);
-      return Response.json({ error: "Error interno." }, { status: 500 });
+      return errorResponse(error);
     }
   };
+}
+
+/** Envuelve cada función: autentica, lee el JSON y traduce errores. */
+export function handler(run: (caller: Caller, body: unknown) => Promise<object>) {
+  return rawHandler(async (caller, request) => run(caller, await request.json().catch(() => null)));
 }
