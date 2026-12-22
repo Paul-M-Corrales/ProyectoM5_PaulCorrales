@@ -1,11 +1,13 @@
 import { Link, Outlet } from "react-router-dom";
 import { Header } from "./Header";
+import { RouteBackdrop } from "./RouteBackdrop";
 
 export function MainLayout() {
   return (
     <div className="flex min-h-screen flex-col">
       <a href="#contenido" className="sr-only focus:not-sr-only focus:p-3">Saltar al contenido</a>
       <Header />
+      <RouteBackdrop />
       <main id="contenido" className="container-page flex-1 py-8">
         <Outlet />
       </main>
