@@ -72,7 +72,13 @@ Visitante         ── <img src="/api/image?key=…"> ────────
 Firestore: products/{id}.imageUrl = "/api/image?key=products/…"   (referencia estable, sin firma)
 ```
 
-1. El admin elige un archivo; el navegador valida tipo y tamaño y muestra vista previa y progreso.
+> **Protección en pruebas y emuladores:** `s3Config()` devuelve `null` (S3 deshabilitado: la subida responde 503 y no se firma
+> ninguna lectura) cuando existe `FIRESTORE_EMULATOR_HOST`, `FIREBASE_AUTH_EMULATOR_HOST` o `VITE_USE_EMULATORS=true`. Con emuladores
+> la autenticación y Firestore son simulados pero el bucket sería el real, así que nunca se usa. Vercel no define esas variables,
+> por lo que producción no cambia. En Vitest, `src/test/setup.ts` además descarta las credenciales de AWS del entorno y hace que
+> `S3Client.send` falle salvo que la prueba lo reemplace.
+
+1. El admin elige un archivo (o lo arrastra al área de carga); el navegador valida tipo y tamaño y muestra vista previa y progreso.
 2. `POST /api/upload` verifica el token y el rol **en el servidor**, vuelve a validar tipo y tamaño y comprueba los
    bytes reales (firma de JPG, PNG o WebP), así un archivo renombrado se rechaza.
 3. El servidor guarda `products/<uuid>.<ext>` con `IfNoneMatch: *`: nunca sobrescribe y nunca borra.

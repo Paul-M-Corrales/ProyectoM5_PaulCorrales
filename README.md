@@ -56,7 +56,9 @@ estable (`/api/image?key=products/…`), nunca una URL firmada, porque esas venc
   respuesta se cachea 30 minutos en el navegador y en el CDN de Vercel, siempre por debajo de la vida de la firma.
 - **Escritura (solo admin):** `POST /api/upload` recibe el archivo, verifica el rol en el servidor, valida tipo,
   tamaño (2 MB) y los bytes reales (JPG, PNG o WebP) y lo guarda sin pisar objetos. Las credenciales de AWS no salen del servidor.
-- **Panel:** `ImageUploader` muestra vista previa, barra de progreso y mensajes de éxito o error.
+- **Panel:** `ImageUploader` ofrece un área de borde discontinuo con botón «Subir imagen» / «Cambiar imagen», arrastrar y soltar,
+  vista previa, barra de progreso, confirmación y mensajes de error. Es operable con teclado, bloquea «Guardar producto» mientras
+  sube y, si la subida falla, conserva la imagen anterior y deja elegir de nuevo el mismo archivo.
 
 | Comando | Qué hace |
 |---|---|

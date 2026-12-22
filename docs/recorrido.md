@@ -14,7 +14,7 @@ Cada flujo se lee de izquierda a derecha: interfaz → estado → servicio → b
 | Historial | `pages/OrdersPage`, `OrderDetailPage` → `hooks/useOrders` → `observeOrders` |
 | Estados de orden | `components/admin/OrderRow` → `api/order-status.ts` → `api/_lib/changeStatus` → `utils/order-status` |
 | CRUD de productos | `pages/admin/ProductFormPage` → `components/admin/ProductForm` → `services/productAdmin.service` |
-| Imágenes | `components/admin/ImageUploader` → `services/upload.service` → `api/upload` → `api/_lib/uploadImage` → S3 (lectura: `api/image` → `api/_lib/imageRedirect`) |
+| Imágenes | `components/admin/ImageUploader` + `hooks/useImageUpload` → `services/upload.service` → `api/upload` → `api/_lib/uploadImage` → S3 (lectura: `api/image` → `api/_lib/imageRedirect`) |
 | Opiniones | `components/commerce/ReviewSection` → `api/_lib/saveReview` |
 | Analytics | `pages/admin/DashboardPage` → `utils/analytics` |
 
