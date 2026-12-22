@@ -17,7 +17,7 @@ afterAll(() => server.close());
 const state = () => ({ user: customer, products: [makeProduct()] });
 
 describe("flujo de compra", () => {
-  it("agrega desde el catálogo, reintenta con la misma clave y muestra la orden", async () => {
+  it("agrega desde el catálogo, reintenta con la misma clave y registra la orden", async () => {
     Object.assign(auth, { currentUser: { getIdToken: async () => "token" } });
     const keys: string[] = [];
     server.use(
@@ -40,10 +40,12 @@ describe("flujo de compra", () => {
     for (const label of ["Nombre y apellido", "Dirección", "Ciudad", "Código postal"]) {
       await user.type(screen.getByLabelText(label), "4400 Salta");
     }
-    const confirm = screen.getByRole("button", { name: "Simular pago y confirmar" });
+    await user.click(screen.getByRole("button", { name: "Revisar compra" }));
+    const confirm = await screen.findByRole("button", { name: "Confirmar compra" });
     await user.click(confirm);
     expect(await screen.findByRole("alert")).toHaveTextContent("Falló la red");
     await user.click(confirm);
+    expect(await screen.findByRole("heading", { name: "Compra registrada" })).toBeInTheDocument();
     await waitFor(() => expect(backend.carts.get("u1")).toEqual([]));
     expect(keys[0]).toBe(keys[1]);
   });
