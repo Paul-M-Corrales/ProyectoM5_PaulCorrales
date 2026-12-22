@@ -1,8 +1,8 @@
 /** Única fuente de verdad: qué imagen de fondo corresponde a cada categoría y a cada pantalla. */
 export const DEFAULT_BACKDROP = "todas";
 
-/** Mismo criterio que backdrop.css: solo hay fondo cuando sobra espacio lateral. */
-export const BACKDROP_MEDIA = "(min-width: 1280px) and (min-aspect-ratio: 3/2)";
+/** Mismo criterio que backdrop.css: solo hay fondo cuando sobra espacio lateral y hay altura para la imagen. */
+export const BACKDROP_MEDIA = "(min-width: 1280px) and (min-aspect-ratio: 3/2) and (min-height: 36rem)";
 
 /** id de categoría (Firestore) → nombre del archivo en src/assets/backdrops. */
 const FILE_BY_CATEGORY: Readonly<Record<string, string>> = {

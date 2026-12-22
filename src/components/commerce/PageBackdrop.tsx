@@ -13,7 +13,7 @@ export function PageBackdrop({ name }: { name: string }) {
     <div className="backdrop" aria-hidden="true" data-testid="category-backdrop"
       style={{ "--backdrop-top": `${headerHeight}px` } as CSSProperties}>
       {layers.map((layer) => (
-        <img key={layer.key} className="backdrop-layer" src={layer.url} width={1774} height={887} alt="" decoding="async" draggable={false} />
+        <div key={layer.key} className="backdrop-layer" style={{ "--backdrop-img": `url("${layer.url}")` } as CSSProperties} />
       ))}
     </div>
   );

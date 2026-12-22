@@ -1,15 +1,25 @@
-/* Fondo de pantalla (catálogo, carrito, perfil…). Solo en pantallas anchas y apaisadas: en el resto no hay margen libre. */
+/* Fondo de pantalla (catálogo, carrito, perfil…). Solo cuando hay espacio: ancho, apaisado y con altura para que
+   la imagen se lea (36rem). Mismo criterio que BACKDROP_MEDIA en src/config/backdrops.ts. */
 .backdrop { display: none; }
 
-@media (min-width: 1280px) and (min-aspect-ratio: 3/2) {
+@media (min-width: 1280px) and (min-aspect-ratio: 3/2) and (min-height: 36rem) {
   :root {
-    /* Ancho del contenido: deja libre el 15 % lateral donde está el texto vertical de cada imagen. */
-    --catalog-w: min(72rem, 70vw);
     --backdrop-gap: 20px; /* margen visual superior e inferior */
+    /* Alto de la imagen: entra entera (2:1) entre el header (57 px) y el borde inferior, sin pasar del ancho. */
+    --backdrop-h: min(100vw / 2, 100dvh - 57px - 2 * var(--backdrop-gap));
+    /* Ancho del contenido: lo que queda entre las dos franjas de arte. Cada franja ocupa el 17 % del ancho de la
+       imagen (2 × alto) más 1.5rem de borde difuso del velo; así las tarjetas nunca llegan al texto vertical,
+       que empieza hacia el 85 %. */
+    --catalog-w: min(72rem, 100vw - 0.68 * var(--backdrop-h) - 3rem);
   }
 
   /* Mismo ancho para el contenido de la página y para el velo del fondo. */
-  body:has(.backdrop) main.container-page { max-width: var(--catalog-w); }
+  body:has(.backdrop) main.container-page { max-width: var(--catalog-w); container-type: inline-size; }
+
+  /* Con poco ancho útil la grilla pasa de 4 a 3 columnas en vez de apretar las tarjetas. */
+  @container (max-width: 52rem) {
+    .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
 
   .backdrop {
     display: grid;
@@ -40,16 +50,30 @@
       rgb(21 23 26 / 0.85) calc(50% + var(--catalog-w) / 2), transparent calc(50% + var(--catalog-w) / 2 + 1.5rem));
   }
 
-  /* La imagen entera (2:1) cabe en el espacio entre el header y el borde inferior, menos los márgenes:
-     ni se deforma ni se recorta. Las capas comparten celda para el fundido. */
+  /* La imagen (2:1) se parte por la mitad y cada mitad se pega a su borde de la ventana: el arte queda siempre
+     contra el costado y el centro, que es liso del color del fondo, se estira sin deformar nada. Las capas comparten
+     celda para el fundido. */
   .backdrop-layer {
     grid-area: 1 / 1;
-    width: min(100%, (100dvh - var(--backdrop-top, 57px) - 2 * var(--backdrop-gap)) * 2);
-    height: auto;
-    /* Fundido apenas en los bordes: las letras terminan antes y conservan toda su intensidad. */
+    position: relative;
+    width: 100%;
+    height: var(--backdrop-h);
+    /* Fundido apenas arriba y abajo: las letras terminan antes y conservan toda su intensidad. */
     mask-image: linear-gradient(to bottom, transparent, #000 2.5%, #000 97%, transparent);
     animation: backdrop-in 0.6s ease both;
   }
+
+  .backdrop-layer::before,
+  .backdrop-layer::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    width: var(--backdrop-h); /* la mitad de la imagen: 2 × alto / 2 */
+    background: var(--backdrop-img) no-repeat;
+    background-size: auto 100%;
+  }
+  .backdrop-layer::before { left: 0; background-position: left center; }
+  .backdrop-layer::after { right: 0; background-position: right center; }
 }
 
 @keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
