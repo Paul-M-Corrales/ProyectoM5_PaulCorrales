@@ -5,8 +5,21 @@ export const PRODUCT_PREFIX = "products/";
 
 export interface S3Config { region: string; bucket: string }
 
-/** Lee la configuración del servidor; null si falta algo (las credenciales las toma el SDK del entorno). */
+/**
+ * Indica un entorno de pruebas o de emuladores. Ahí S3 queda deshabilitado: la autenticación y Firestore son
+ * simulados, pero el bucket sería el real, así que una prueba podría escribir en producción.
+ * Producción nunca define estas variables (Vercel no tiene emuladores).
+ */
+export function isEmulatorEnv(env: NodeJS.ProcessEnv = process.env): boolean {
+  return Boolean(env.FIRESTORE_EMULATOR_HOST || env.FIREBASE_AUTH_EMULATOR_HOST) || env.VITE_USE_EMULATORS === "true";
+}
+
+/**
+ * Lee la configuración del servidor; null si falta algo o si hay emuladores activos (las credenciales las toma
+ * el SDK del entorno). Sin configuración, la subida responde 503 y la lectura de imágenes no firma nada.
+ */
 export function s3Config(env: NodeJS.ProcessEnv = process.env): S3Config | null {
+  if (isEmulatorEnv(env)) return null;
   const { AWS_REGION: region, AWS_S3_BUCKET: bucket, AWS_ACCESS_KEY_ID: id, AWS_SECRET_ACCESS_KEY: secret } = env;
   return region && bucket && id && secret ? { region, bucket } : null;
 }
