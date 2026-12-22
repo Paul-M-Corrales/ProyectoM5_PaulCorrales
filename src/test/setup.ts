@@ -5,6 +5,33 @@ import { backend } from "./mocks/backend";
 // Ningún test toca Firebase real.
 vi.mock("../config/firebase", () => ({ auth: { currentUser: null }, db: {} }));
 
+// Ningún test escribe en AWS real: se descartan las credenciales del entorno del desarrollador (cada test que las
+// necesita las define con vi.stubEnv) y el cliente de S3 rechaza cualquier envío que el test no haya reemplazado.
+// (src/ no tiene tipos de Node, de ahí el acceso por globalThis)
+const processEnv = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process.env;
+for (const name of ["AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN", "AWS_PROFILE", "AWS_S3_BUCKET"]) {
+  delete processEnv[name];
+}
+vi.mock("@aws-sdk/client-s3", async (original) => {
+  const sdk = await original<typeof import("@aws-sdk/client-s3")>();
+  return {
+    ...sdk,
+    S3Client: class extends sdk.S3Client {
+      override send = (() => { throw new Error("Bloqueado: las pruebas no pueden usar el S3 real."); }) as never;
+    },
+  };
+});
+
+// Diagnóstico: si los matchers de jest-dom no quedaron registrados en este proceso, se falla una sola vez y con la causa,
+// en lugar de decenas de errores «Invalid Chai property». No oculta nada: el archivo de pruebas sigue fallando.
+beforeAll(() => {
+  try {
+    void (expect(null) as unknown as Record<string, unknown>).toBeInTheDocument;
+  } catch (cause) {
+    throw new Error("Preparación de pruebas incompleta: los matchers de @testing-library/jest-dom no están registrados en este proceso de Vitest.", { cause });
+  }
+});
+
 afterEach(() => {
   cleanup();
   backend.reset();
