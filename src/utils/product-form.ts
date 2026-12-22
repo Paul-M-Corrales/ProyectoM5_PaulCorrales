@@ -1,4 +1,5 @@
 import type { Product, ProductInput } from "../types/product.types";
+import { parseWholeNumber, type WholeNumber } from "./number-input";
 
 export const emptyProduct: ProductInput = {
   name: "", brand: "", description: "", categoryId: "",
@@ -21,6 +22,30 @@ export function textToSpecs(text: string): Record<string, string> {
       return key.trim() && value ? [[key.trim(), value]] : [];
     }),
   );
+}
+
+export interface NumberFields { price: string; stock: string }
+export type NumberErrors = Partial<Record<keyof NumberFields, string>>;
+
+const REASONS = { negative: "no puede ser negativo", decimal: "no puede tener decimales", invalid: "debe ser un número entero" };
+
+function numberProblem(label: "precio" | "stock", parsed: WholeNumber, min: number): string | null {
+  if ("error" in parsed) return parsed.error === "empty" ? `Ingresá el ${label}.` : `El ${label} ${REASONS[parsed.error]}.`;
+  return parsed.value < min ? `El ${label} debe ser mayor a cero.` : null;
+}
+
+/** Convierte el texto de precio y stock en números; recién acá se valida (vacío, signo, decimales, mínimos). */
+export function parseNumberFields({ price, stock }: NumberFields):
+  { values: { price: number; stock: number } } | { errors: NumberErrors } {
+  const p = parseWholeNumber(price);
+  const s = parseWholeNumber(stock);
+  const errors: NumberErrors = {};
+  const priceProblem = numberProblem("precio", p, 1);
+  const stockProblem = numberProblem("stock", s, 0);
+  if (priceProblem) errors.price = priceProblem;
+  if (stockProblem) errors.stock = stockProblem;
+  if ("value" in p && "value" in s && !priceProblem && !stockProblem) return { values: { price: p.value, stock: s.value } };
+  return { errors };
 }
 
 export function productError(input: ProductInput): string | null {
