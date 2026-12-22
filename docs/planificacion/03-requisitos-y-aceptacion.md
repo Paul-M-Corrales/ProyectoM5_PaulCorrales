@@ -18,7 +18,7 @@ cuando esté, se agrega una columna con el criterio y el puntaje correspondiente
 | CH-2 | Orden segura | Total del servidor; doble clic o reintento crea una sola orden | Test de `api/orders` | Verificado en local |
 | CH-3 | Historial y estados | Cuatro estados; transiciones inválidas rechazadas | Tests de reglas de negocio | Verificado en local |
 | AD-1 | Layout y CRUD | Crear, editar, eliminar productos y categorías | Tests y manual | Verificado en local |
-| AD-2 | Imágenes en S3 | Solo admin obtiene URL firmada; archivo inválido rechazado | Test con MSW | Pendiente |
+| AD-2 | Imágenes en S3 | Solo admin sube; archivo inválido o falsificado rechazado; bucket privado, lectura con URL firmada | Tests de `api/` y de servicio, y prueba contra S3 real | Verificado con S3 real |
 | AD-3 | Órdenes | Listado, filtro por estado y cambio de estado | Test de componente | Verificado en local |
 | EX-1 | Analytics | Cifras coinciden con las órdenes de prueba | Test de cálculo | Verificado en local |
 | EX-2 | Paginación Firestore | 24 por página, sin repetidos ni saltos | Test de servicio | Verificado en local |

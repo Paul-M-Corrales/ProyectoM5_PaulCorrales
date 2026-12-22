@@ -30,3 +30,41 @@ Registro de lo que se hizo con asistencia de IA (Claude Code), qué decidió el 
 - **Causa:** un texto `sr-only` (posición absoluta) escapaba del contenedor con scroll.
 - **Corrección:** `relative` en el contenedor.
 - **Verificación:** recorrido automatizado en navegador, 13 pasos en verde y sin errores de consola.
+
+## 6. Integración real de Firebase (21/12/2026)
+- **Hecho:** reglas e índices desplegados en `tercer-mando`, 121 productos y 12 categorías cargados (la carga es idempotente) y aislamiento de permisos verificado con dos cuentas reales: 14 comprobaciones en verde.
+- **Roles:** `paulmatiascorrales@gmail.com` es admin; `holagremoliche@gmail.com` sigue como customer.
+- **Contraseñas:** mínimo 6 caracteres, una mayúscula y un símbolo, validado en la página de registro y en `register()` antes de llamar a Firebase.
+- **Límite conocido:** la política del lado de Firebase requiere Identity Platform (plan Blaze), incompatible con el presupuesto de US$ 0. Quien llame a la API de Firebase directamente puede saltarse la validación del frontend.
+
+## 7. Identidad visual dinámica: ingreso y catálogo (21/12/2026)
+- **Pedido:** imagen de fondo en el ingreso y fondo por categoría en el catálogo con las 14 imágenes originales, sin tocar Firebase, autenticación, carrito ni otras pantallas.
+- **Decisión de diseño:** la relación categoría → imagen vive en un solo archivo (`src/config/categoryBackdrops.ts`); la carga diferida y el fundido están en un hook (`useBackdropLayers`) y el componente solo presenta. Una categoría nueva sin imagen usa el fondo general.
+- **Rendimiento:** los PNG originales (1,4–2,1 MB) se conservan y se generaron WebP de 45–156 KB con `scripts/optimize-backdrops.py`. Solo se descarga la imagen de la categoría elegida; la nueva se decodifica antes de montarse, así que no hay parpadeo.
+- **Problema detectado en el navegador real:** con `object-fit: cover` en pantallas 16:9 y 16:10 se recortaba el texto vertical que trae cada imagen. Se cambió a ajuste por ancho (sin recorte lateral) con desvanecido inferior; `cover` solo en ventanas de proporción 2:1 o más.
+- **Otro hallazgo:** la consola mostró una advertencia de React 18 por `fetchPriority`; se quitó.
+- **Verificación:** navegador real a 1920, 1440, 1024, 768 y 390 px; las 12 categorías más "Todas" cargan su imagen sin recargar la página.
+
+## 8. Ajuste del fondo del catálogo tras la revisión visual (21/12/2026)
+- **Observaciones del propietario:** el header tapaba la parte superior de las letras verticales, el degradado inferior atenuaba las últimas letras y la grilla se superponía al texto lateral a 1440 px.
+- **Corrección:** el fondo empieza bajo el header, con su altura medida en tiempo real (`useElementHeight`), y la imagen entera (2:1) se ajusta al espacio disponible menos 20 px arriba y abajo, sin deformarla ni recortarla. El fundido se redujo a los bordes (2,5 % arriba y 3 % abajo), donde ya no hay letras.
+- **Superposición a 1440 px:** el contenido del catálogo usa como máximo el 70 % del ancho (`--catalog-w`) para dejar libre el 15 % lateral donde está el texto de cada imagen. A 1920 px el ancho no cambia; a 1440 px la grilla pasa de 1120 a 976 px y a 1366 px mide 924 px.
+- **Verificación:** 13 imágenes en 1920×1080, 1440×900 y 1366×768 con navegador real y mediciones en el DOM.
+- **Defecto propio corregido:** una edición anterior con PowerShell había corrompido las tildes de dos comentarios CSS.
+
+## 9. Identidad visual: carrito, favoritos, checkout, mis compras y perfil (21/12/2026)
+- **Pedido:** integrar cinco imágenes nuevas (`carrito`, `favoritos`, `checkout`, `mis-compras`, `perfil`) con el mismo criterio que el catálogo, sin tocar lógica de negocio, Firebase, pagos ni panel de administración.
+- **Reutilización:** el registro de fondos se generalizó (`src/config/categoryBackdrops.ts` pasó a `backdrops.ts`) y el componente a `PageBackdrop`. Un solo mapa asigna cada primer tramo de ruta a su imagen (`/ordenes` y `/ordenes/:id` comparten `mis-compras`), y `RouteBackdrop` lo aplica desde `MainLayout`. Ninguna página aprobada se modificó, y el fondo se mantiene en los estados de carga, vacío, error y con datos.
+- **Rendimiento:** los PNG originales se conservan y se generaron WebP de 39–71 KB con el mismo script. Además, el fondo ya no se descarga cuando está oculto (menos de 1280 px o poco apaisado): hook `useMediaQuery`.
+- **Validación:** entorno local con emuladores de Firebase (sin tocar datos reales) y navegador real en 1920×1080, 1440×900, 1366×768, 768 y 390 px: carrito vacío y con 4 productos, favoritos vacío y con 3, checkout, mis compras vacío y con una orden, detalle de compra y perfil de cliente y de administrador. El panel `/admin` no lleva fondo.
+- **Observación:** abrir `/checkout` recargando la página rebota a `/carrito` hasta que carga el carrito (comportamiento previo, no modificado).
+- **Defecto propio detectado:** al cambiar el orden de hooks con la página abierta, el recargado en caliente mostró un error transitorio de React; desapareció al recargar y no se reproduce.
+
+## 10. Integración real de AWS S3 (21/12/2026)
+- **Auditoría:** el código previo suponía un bucket público (URLs `https://bucket.s3…/products/…` y URL firmada solo de escritura), incompatible con el bucket privado ya creado. Además `.env.local` usaba `AWS_S3_BUCKET` y el código `S3_BUCKET`: se unificó en `AWS_S3_BUCKET`. Credenciales verificadas como ignoradas por Git y sin prefijo `VITE_`; la conexión real se comprobó con `npm run s3-check` (solo lectura, sin imprimir secretos).
+- **Decisión de arquitectura:** Firestore guarda una referencia estable (`/api/image?key=…`) y el servidor firma la lectura al pedirse. La subida pasa por `api/upload` (en lugar de una URL firmada de escritura) para poder verificar el rol y los bytes reales del archivo; además elimina la necesidad de CORS. Se descartó proxificar los bytes por la función (costo de transferencia) a favor de una redirección cacheable.
+- **Detalle que el diseño evita:** una redirección cacheada 30 minutos con una firma de 1 hora podía servir una URL vencida; la firma se fijó en 6 horas.
+- **Migración:** script idempotente y reanudable con simulación previa. Las 121 fotos ya eran livianas (JPG ≤ 800 px, 38 KB de promedio): no se recomprimieron. Resultado verificado: 121 subidas, 121 hashes comprobados, 121 referencias actualizadas, 0 fallos; la reejecución no subió nada. Solo cambió `imageUrl`.
+- **Pruebas:** unitarias de `api/` (rol, contenido falsificado, tipo, tamaño, S3 no configurado, fallo de S3, claves inválidas), del servicio de subida y del hook; y pruebas reales contra S3 desde el panel con cuentas admin y customer en emuladores de Firebase.
+- **Hallazgo propio durante las pruebas:** mi primera comprobación de que la URL firmada no contenía el secreto estaba mal escrita (`grep -P` no funciona en este entorno y el patrón vacío coincidía con todo); se rehízo con Node y dio negativo.
+- **Efecto residual:** las pruebas dejaron 3 objetos de prueba en `products/` (el usuario IAM no puede borrar, por diseño).

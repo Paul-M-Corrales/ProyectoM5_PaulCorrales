@@ -23,38 +23,62 @@ Las claves se cargan en `.env.local` y en Vercel. Nunca se suben al repositorio 
 2. Cargar todas las variables de `.env.example`, con `VITE_USE_EMULATORS=false`.
 3. Deploy. Luego, en Firebase → Authentication → Dominios autorizados, agregar el dominio de Vercel.
 
-## 3. AWS S3
+## 3. AWS S3 (bucket privado)
 
 1. Crear un presupuesto con alerta antes que nada.
-2. Crear el bucket (por ejemplo en `us-east-1`), con ACL deshabilitadas.
-3. En "Bloquear acceso público", destildar solo las dos opciones referidas a **políticas de bucket**.
-4. Política del bucket (lectura pública solo de `products/`):
+2. Crear el bucket (en este proyecto: `tercer-mando-pmc-productos`, región `us-east-2`) con ACL deshabilitadas
+   y **todo el acceso público bloqueado**. No hace falta política de bucket ni CORS: el navegador nunca habla con S3.
+3. Usuario IAM sin consola, con una política propia limitada al bucket. Permisos que el código usa:
    ```json
-   { "Version": "2012-10-17", "Statement": [{ "Sid": "LecturaImagenes", "Effect": "Allow",
-     "Principal": "*", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::NOMBRE_BUCKET/products/*" }] }
+   { "Version": "2012-10-17", "Statement": [
+     { "Effect": "Allow", "Action": ["s3:PutObject", "s3:GetObject"], "Resource": "arn:aws:s3:::NOMBRE_BUCKET/products/*" },
+     { "Effect": "Allow", "Action": "s3:ListBucket", "Resource": "arn:aws:s3:::NOMBRE_BUCKET" }] }
    ```
-5. CORS del bucket:
-   ```json
-   [{ "AllowedOrigins": ["http://localhost:3000", "https://TU-DOMINIO.vercel.app"],
-      "AllowedMethods": ["PUT"], "AllowedHeaders": ["content-type"] }]
-   ```
-6. Usuario IAM sin consola, con esta política propia y su clave de acceso:
-   ```json
-   { "Version": "2012-10-17", "Statement": [{ "Effect": "Allow", "Action": "s3:PutObject",
-     "Resource": "arn:aws:s3:::NOMBRE_BUCKET/products/*" }] }
-   ```
-7. Cargar `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` y `S3_BUCKET` en Vercel.
+   `ListBucket` solo lo usan `npm run s3-check` y la migración. Nunca se pide `s3:DeleteObject`.
+4. Variables, solo de servidor (en `.env.local` y en Vercel → Settings → Environment Variables, para Production y Preview):
+
+   | Variable | Valor |
+   |---|---|
+   | `AWS_ACCESS_KEY_ID` | clave de acceso del usuario IAM |
+   | `AWS_SECRET_ACCESS_KEY` | clave secreta (marcar como *Sensitive* en Vercel) |
+   | `AWS_REGION` | `us-east-2` |
+   | `AWS_S3_BUCKET` | `tercer-mando-pmc-productos` |
+
+   Nunca con prefijo `VITE_`: ese prefijo las incluiría en el código que baja al navegador.
+5. Verificar: `npm run s3-check`.
 
 ## 4. Primer administrador
 
 Registrarse en la tienda y ejecutar `npm run set-admin -- tu@correo.com`.
 
-## Flujo de una imagen
+## Imágenes: arquitectura
 
-1. El admin elige un archivo; el navegador valida tipo y tamaño.
-2. `POST /api/presign` con el token; el servidor verifica el rol y vuelve a validar.
-3. El servidor firma una URL de 60 segundos con tipo y tamaño fijos.
-4. El navegador sube el archivo directo a S3.
-5. La URL pública se guarda en el producto, en Firestore.
+```
+Admin (navegador) ── POST /api/upload (token + archivo) ──▶ api/_lib/uploadImage ──▶ S3 (PutObject, sin pisar)
+Visitante         ── <img src="/api/image?key=…"> ──────────▶ api/_lib/imageRedirect ──▶ 302 a URL firmada (6 h) ──▶ S3
+Firestore: products/{id}.imageUrl = "/api/image?key=products/…"   (referencia estable, sin firma)
+```
 
-Las 121 fotos iniciales se sirven desde `public/catalog/`, así no dependen de la cuenta de AWS.
+1. El admin elige un archivo; el navegador valida tipo y tamaño y muestra vista previa y progreso.
+2. `POST /api/upload` verifica el token y el rol **en el servidor**, vuelve a validar tipo y tamaño y comprueba los
+   bytes reales (firma de JPG, PNG o WebP), así un archivo renombrado se rechaza.
+3. El servidor guarda `products/<uuid>.<ext>` con `IfNoneMatch: *`: nunca sobrescribe y nunca borra.
+4. La referencia estable se guarda en el producto. Las URLs firmadas **no** se persisten porque vencen.
+5. Al mostrar una imagen, `GET /api/image` valida la clave (solo `products/…`), firma una URL de lectura y redirige.
+   La redirección se cachea 30 minutos (navegador y CDN) y la firma dura 6 horas, así nunca se sirve una vencida.
+
+### Migración de las 121 fotos iniciales
+
+`npm run migrate-images` (simulación) y `npm run migrate-images -- --apply` suben `public/catalog/*.jpg` como
+`products/<id>-<hash8>.jpg`. Antes de tocar nada cruzan producto, archivo y crédito fotográfico; suben solo lo que falta,
+vuelven a descargar cada objeto, comparan su hash y recién entonces actualizan el campo `imageUrl` del producto
+(ningún otro campo). Si se corta, se vuelve a ejecutar y retoma. Los archivos originales y `credits.json` se conservan.
+Las fotos ya eran JPG de hasta 800 px y 38 KB de promedio, así que se subieron sin recomprimir.
+Los emuladores y `npm run seed` siguen usando `public/catalog/`: el modo local funciona sin cuenta de AWS.
+
+### Límites conocidos
+
+- No hay borrado de imágenes (por diseño el usuario IAM no puede borrar): reemplazar la imagen de un producto
+  deja el objeto anterior en el bucket. Son unos KB por cambio; limpiar queda como tarea manual en la consola de AWS.
+- Una URL firmada ya entregada sigue sirviendo hasta que vence (6 horas) aunque el producto cambie de imagen.
+- El tamaño máximo (2 MB) deja margen bajo el límite de 4,5 MB de cuerpo de las Vercel Functions.

@@ -14,7 +14,7 @@ Regla: ningún componente importa Firebase ni hace `fetch`; todo pasa por `servi
 ## Estructura
 
 ```
-api/            presign.ts, orders.ts, order-status.ts, reviews.ts, _lib/
+api/            upload.ts, image.ts, orders.ts, order-status.ts, reviews.ts, _lib/
 scripts/        seed.ts, set-admin.ts, catalog/ (datos por categoría)
 public/
 src/
@@ -49,8 +49,9 @@ Los apuntes simplifican a propósito. Para cumplir los requisitos de seguridad p
    Una clave de idempotencia usada como id de la orden impide duplicados. En las reglas: `orders` sin escritura del cliente.
 2. **Estados validados en el servidor.** `pending → processing | cancelled`, `processing → completed | cancelled`.
    `completed` y `cancelled` son finales. Cancelar devuelve el stock.
-3. **S3 con permisos mínimos.** En lugar de `AmazonS3FullAccess` y bucket público completo: usuario IAM limitado a
-   `products/*` y lectura pública solo de ese prefijo. Se aceptan JPG, PNG y WebP de hasta 2 MB, con tipo y tamaño firmados.
+3. **S3 con permisos mínimos.** En lugar de `AmazonS3FullAccess` y bucket público: bucket privado con acceso público bloqueado y usuario IAM
+   limitado a `products/*`. La escritura pasa por `api/upload` (rol admin, JPG/PNG/WebP de hasta 2 MB, bytes verificados) y la
+   lectura por `api/image`, que firma URLs temporales. En Firestore solo se guarda una referencia estable.
 4. **Búsqueda por cualquier palabra.** La búsqueda por prefijo de `nameLower` no encuentra "G502" en "Logitech G502".
    `searchTokens` guarda prefijos de cada palabra y se combina con categoría y paginación.
 
