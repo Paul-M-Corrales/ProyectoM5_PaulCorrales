@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useCart } from "../../contexts/cart/useCart";
+import { useCartActions } from "../../hooks/useCartActions";
 import type { Product } from "../../types/product.types";
 import { formatPrice } from "../../utils/money";
 import { Button } from "../ui/Button";
@@ -8,7 +9,8 @@ import { ProductImage } from "./ProductImage";
 import { StockLabel } from "./StockLabel";
 
 export function ProductCard({ product }: { product: Product }) {
-  const { add, ready } = useCart();
+  const { ready } = useCart();
+  const { addProduct } = useCartActions();
   const soldOut = product.stock === 0;
 
   return (
@@ -25,7 +27,7 @@ export function ProductCard({ product }: { product: Product }) {
         <p className="font-display text-xl font-bold">{formatPrice(product.price)}</p>
         <StockLabel stock={product.stock} />
       </div>
-      <Button disabled={soldOut || !ready} onClick={() => add(product)}>
+      <Button disabled={soldOut || !ready} onClick={() => addProduct(product)}>
         {soldOut ? "Sin stock" : "Agregar al carrito"}
       </Button>
     </article>

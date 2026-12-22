@@ -8,6 +8,7 @@ import { StockLabel } from "../components/commerce/StockLabel";
 import { EmptyState, ErrorState, LoadingState } from "../components/feedback/States";
 import { Button } from "../components/ui/Button";
 import { useCart } from "../contexts/cart/useCart";
+import { useCartActions } from "../hooks/useCartActions";
 import { useSubscription, type Subscribe } from "../hooks/useSubscription";
 import { observeProduct } from "../services/products.service";
 import type { Product } from "../types/product.types";
@@ -17,7 +18,8 @@ export function ProductPage() {
   const { id = "" } = useParams();
   const subscribe = useCallback<Subscribe<Product | null>>((d, e) => observeProduct(id, d, e), [id]);
   const { data: product, loading, error } = useSubscription(subscribe);
-  const { add, lines, ready } = useCart();
+  const { lines, ready } = useCart();
+  const { addProduct } = useCartActions();
 
   if (loading) return <LoadingState />;
   if (error) return <ErrorState message="No pudimos cargar el producto." />;
@@ -40,7 +42,7 @@ export function ProductPage() {
           <p className="font-display text-3xl font-bold">{formatPrice(product.price)}</p>
           <StockLabel stock={product.stock} />
           <p>{product.description}</p>
-          <Button disabled={!ready || inCart >= product.stock} onClick={() => add(product)}>Agregar al carrito</Button>
+          <Button disabled={!ready || inCart >= product.stock} onClick={() => addProduct(product)}>Agregar al carrito</Button>
           {inCart > 0 && <p role="status" className="text-sm text-muted">Tenés {inCart} en el <Link to="/carrito" className="text-accent underline">carrito</Link>.</p>}
           <dl className="card grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
             {Object.entries(product.specs).map(([key, value]) => (

@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import type { DetailedLine } from "../../contexts/cart/cart.types";
 import { useCart } from "../../contexts/cart/useCart";
+import { useCartActions } from "../../hooks/useCartActions";
 import { formatPrice } from "../../utils/money";
 import { MAX_QUANTITY } from "../../utils/validation";
 import { Button } from "../ui/Button";
@@ -8,7 +9,8 @@ import { ProductImage } from "./ProductImage";
 import { QuantityStepper } from "./QuantityStepper";
 
 export function CartLineItem({ line }: { line: DetailedLine }) {
-  const { setQuantity, remove } = useCart();
+  const { setQuantity } = useCart();
+  const { removeProduct } = useCartActions();
   const { product, productId, quantity, problem } = line;
   const name = product?.name ?? "Producto no disponible";
 
@@ -25,7 +27,7 @@ export function CartLineItem({ line }: { line: DetailedLine }) {
           onChange={(next) => setQuantity(productId, next)} />
       )}
       {product && <p className="w-32 text-right font-display font-bold">{formatPrice(product.price * quantity)}</p>}
-      <Button variant="danger" onClick={() => remove(productId)} aria-label={`Quitar ${name}`}>Quitar</Button>
+      <Button variant="danger" onClick={() => removeProduct(productId, name)} aria-label={`Quitar ${name}`}>Quitar</Button>
     </li>
   );
 }
