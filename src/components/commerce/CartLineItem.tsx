@@ -18,7 +18,7 @@ export function CartLineItem({ line }: { line: DetailedLine }) {
     <li className="card flex flex-wrap items-center gap-4">
       <ProductImage src={product?.imageUrl ?? ""} alt="" className="w-24" />
       <div className="min-w-40 flex-1">
-        <h3><Link to={`/producto/${productId}`} className="hover:text-accent">{name}</Link></h3>
+        <h2><Link to={`/producto/${productId}`} className="hover:text-accent">{name}</Link></h2>
         {product && <p className="text-sm text-muted">{formatPrice(product.price)} c/u</p>}
         {problem && <p role="alert" className="text-sm text-danger">{problem}</p>}
       </div>
