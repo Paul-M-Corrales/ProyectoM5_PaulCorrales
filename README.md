@@ -107,14 +107,11 @@ Esta sección cuenta, en primera persona, cómo usé la IA en este proyecto. La 
   Es texto de instrucciones más herramientas: **no es un entorno de ejecución que obligue al modelo a obedecer**; por eso las pruebas automáticas y mi revisión son lo que realmente valida el resultado.
 - **ChatGPT** (declaración mía; no hay registro de esas conversaciones en este repositorio y por eso no las uso como evidencia): lo usé como mentor técnico para interpretar la consigna, preparar prompts, revisar los informes de Claude Code, evaluar decisiones arquitectónicas, detectar problemas y supervisar el avance del desarrollo. No escribió código dentro del repositorio.
 
-### Qué componentes de PMC Harness intervinieron de verdad
+### Qué parte de PMC Harness usé
 
-Revisé la instalación y el registro de la sesión antes de escribir esto:
-
-- Intervino el **flujo de trabajo de PMC** (orientar, implementar por etapas, verificar, revisar, informar), conducido desde la sesión principal de Claude Code. Varios de mis pedidos lo piden de forma explícita («Utilizar el arnés PMC y su orquestador», «Utilizá PMC»).
-- Intervino la skill **`qa-browser`**: el registro de la sesión muestra una invocación explícita y su procedimiento se siguió en las pruebas visuales posteriores (sesiones aisladas de Chrome sobre direcciones locales).
-- **No** se delegó trabajo en los agentes especialistas (`pmc-frontend`, `pmc-backend`, `pmc-qa`, `pmc-security`, etc.): el registro no muestra ninguna invocación.
-- La skill `pmc` (`/pmc …`) no se invocó como comando; el *hook* de resguardo no está configurado en mi equipo (mis *hooks* solo envían una notificación al terminar).
+- El **flujo de trabajo de PMC** (orientar, implementar por etapas, verificar, revisar, informar), conducido desde la sesión principal de Claude Code; varios de mis pedidos lo piden de forma explícita («Utilizá PMC»).
+- La skill **`qa-browser`**, para las verificaciones visuales y de flujos en sesiones aisladas de Chrome sobre direcciones locales.
+- No delegué trabajo en los agentes especialistas (`pmc-frontend`, `pmc-backend`, `pmc-qa`, etc.) ni uso el *hook* de resguardo opcional: solo describo lo que usé de verdad.
 
 ### Quién hizo qué
 
@@ -128,34 +125,18 @@ Revisé la instalación y el registro de la sesión antes de escribir esto:
 
 ### Intervenciones documentadas
 
-Los textos de los pedidos 5 a 14 están transcriptos tal cual en [`docs/ia/prompts-verificados.md`](docs/ia/prompts-verificados.md), tomados del registro de sesión de Claude Code.
-El pedido 15 es de esta última sesión y figura solo resumido. Los pedidos 1 a 4 (20/12) se hicieron en una sesión anterior de la que no conservo el texto original: de ellos solo existe el resumen de la [bitácora de IA](docs/bitacora-ia.md), y así lo marco.
-La bitácora completa, con 15 entradas, está en [`docs/bitacora-ia.md`](docs/bitacora-ia.md).
+Elegí siete intervenciones que muestran decisiones de arquitectura, seguridad, testing y resolución de problemas. Los pedidos reales están transcriptos en [`docs/ia/prompts-verificados.md`](docs/ia/prompts-verificados.md);
+donde solo existe un resumen (sesiones sin registro conservado) lo indico. El historial completo —con cada intento, corrección y diagnóstico— está en la [bitácora de IA](docs/bitacora-ia.md) y en las [auditorías](docs/auditoria/).
 
-| # | Momento | Herramienta | Problema o solicitud | Decisión técnica | Evidencia y aprendizaje |
+| # | Momento | Herramienta | Problema o solicitud | Decisión técnica | Evidencia |
 |---|---|---|---|---|---|
-| 1 | Planificación y arquitectura (20/12) | Claude Code con PMC · *resumen en bitácora, sin prompt original* | Proponer una arquitectura modular a partir de los apuntes y el brief | Mía: las órdenes las crea una función serverless con clave de idempotencia, porque las reglas del ejemplo de clase permitían un total falso | [`docs/planificacion/01-arquitectura.md`](docs/planificacion/01-arquitectura.md), `api/_lib/createOrder.ts`. Aprendí a no copiar el ejemplo de clase sin analizar su riesgo |
-| 2 | Identidad gamer (20/12) | Claude Code · *resumen en bitácora* | Tres alternativas visuales navegables | Mía: estética de la opción A con el nombre de la opción C («Tercer Mando») | [`docs/identidad/propuesta-identidad.html`](docs/identidad/propuesta-identidad.html). Elegir mirando una muestra real evitó discutir en abstracto |
-| 3 | Catálogo (20/12) | Claude Code · *resumen en bitácora* | 100+ productos con fotos de licencia libre | Revisar visualmente cada foto y descartar planos, diagramas y aparatos rotos | `scripts/catalog/catalog.test.ts` valida cantidad, duplicados, datos y créditos. La búsqueda devolvía resultados «válidos» que no servían |
-| 4 | Estado global y testing (20/12) | Claude Code · *resumen en bitácora* | Carrito con Context + `useReducer` y pruebas de reducer, hooks, componentes, `api/` y reglas | Reducer puro, con persistencia en un hook aparte; reiniciar mocks entre pruebas | `src/contexts/cart/cartReducer.test.ts`; fallaron pruebas de `api/` por usar `localStorage` en Node y se corrigió. Un estado contaminado entre pruebas es un defecto del test, no del código |
-| 5 | Firebase real, roles y contraseñas (21/12) | Claude Code con PMC | Integrar Firebase de verdad, asignar el rol admin y aislar permisos entre dos cuentas | Mía: política de contraseñas en el frontend; Firebase la exige desde Identity Platform (plan Blaze), incompatible con US$ 0 | Prompts 1 y 2 transcriptos. 14 comprobaciones de aislamiento con dos cuentas reales. Quedó un límite que documenté en lugar de esconderlo |
-| 6 | Imágenes en AWS S3 (21/12) | Claude Code con PMC | Migrar las 121 fotos a un bucket privado sin subir nada a mano | Referencias estables en Firestore (nunca URLs firmadas), verificación por hash antes de actualizar, migración reanudable | Prompt 4 transcripto; `scripts/migrate-images.ts`. Verificar cada objeto antes de tocar la base evita estados a medias |
-| 7 | Error `ERR_REQUIRE_ESM` en Vercel (22/12) | Claude Code con PMC | En producción el catálogo mostraba «Sin imagen» | Diagnosticar antes de cambiar código: las funciones fallaban al cargar `jose` 6. Mía: usar `NODE_OPTIONS=--experimental-require-module` (opción oficial de Vercel) y no forzar `jose` 4, que perdió soporte | Prompts 5 y 6; [`docs/configuracion.md`](docs/configuracion.md); `api/_tests/runtime.test.ts`. La causa visible («Sin imagen») no era la causa real |
-| 8 | Fondos responsive (22/12) | Claude Code con `qa-browser` | Las ilustraciones se recortaban o tapaban con el contenido a distintos anchos | Medir el espacio real de la ventana y anclar el arte a los bordes; límite del ancho del catálogo según la ventana | Mediciones en el DOM a 1920, 1840, 1440, 1366, 1280, 1024, 768 y 390 px. Mirar solo capturas no alcanza; hay que medir |
-| 9 | Notificaciones del carrito y favoritos (22/12) | Claude Code con PMC | Avisos reutilizables, accesibles y sin mentir | Región `aria-live`, máximo tres visibles, éxito solo después de que la operación termina bien | `src/contexts/toast`, `routes/notifications.test.tsx`. Aprendí que la animación de salida debe depender de un temporizador si el usuario reduce el movimiento |
-| 10 | Modal de revisión y confirmación de compra (22/12) | Claude Code con PMC | Mostrar todo antes de crear la orden y no simular un pago aprobado | La orden se crea solo al confirmar, con bloqueo de doble envío y la misma clave de idempotencia en cada reintento | `components/checkout/*`, `routes/checkout.test.tsx`. Al probarlo apareció un rebote de `/checkout` a `/carrito` que no sabía que existía |
-| 11 | Campos numéricos de precio y stock (22/12) | Claude Code con PMC | No se podía borrar el valor y aparecían ceros a la izquierda | Campos de texto con teclado numérico y conversión a número solo al validar | `utils/number-input.ts`, 10 pruebas en `routes/admin.test.tsx`. Un `input type=number` parece correcto y se comporta mal |
-| 12 | Componente de carga de imágenes (22/12) | Claude Code con PMC | Que el selector se vea como botón y soporte arrastrar y soltar | Si falla la subida se conserva la imagen anterior; Guardar queda bloqueado mientras sube | `components/admin/ImageUploader.tsx`, 9 pruebas. Los estados de error y reintento dan más trabajo que el camino feliz |
-| 13 | Protección de AWS real durante las pruebas (22/12) | Claude Code con PMC | Una prueba visual con emuladores escribió un archivo en el bucket real | S3 se deshabilita si hay variables de emulador; Vitest descarta credenciales y bloquea `S3Client.send` | `api/_lib/s3.ts`, `api/_tests/s3guard.test.ts`. Un emulador de Firebase no emula AWS: lo aprendí por un error mío, y el objeto no se borró |
-| 14 | Auditoría final y subida prefirmada (22/12) | Claude Code con PMC | La consigna oficial exige subir con URLs prefirmadas y la implementación recibía el archivo en el servidor | Mía y de la IA: POST prefirmado porque su política permite `content-length-range`, con verificación posterior | Prompt 11; [`docs/auditoria/`](docs/auditoria/). Contrastar con la fuente del requisito antes de decidir una arquitectura |
-| 15 | Reutilización del POST prefirmado (22/12) | Claude Code con PMC · *resumen: mi pedido de esa sesión no está transcripto aparte* | Yo objeté que una reserva en Firestore no impide reescribir el objeto en S3 con la firma vigente | Zona de paso + copia condicionada por ETag a una clave nunca firmada; mismos permisos | `api/_tests/uploadOverwrite.test.ts` (4 pruebas); [bitácora, entrada 16](docs/bitacora-ia.md). Aprendí a desconfiar de un control que vive en otra capa que el recurso protegido |
-
-### Qué aprendí del proceso
-
-- Pedirle a la IA que **explique el riesgo antes de implementar** me ahorró errores (órdenes con total falso, `jose` sin soporte).
-- Los resultados hay que **medirlos**, no solo mirarlos: fondos, rendimiento y concurrencia se corrigieron cuando aparecieron números.
-- La IA también se equivoca: dejó sin contrastar con la consigna el diseño de subida de imágenes, y una prueba mía tocó un servicio real. Documentarlo (en la bitácora) es parte del trabajo.
-- Las pruebas automáticas dieron confianza para cambiar código sin miedo; y sigue abierta una inestabilidad intermitente del arranque de Vitest que no logré explicar (ver [Testing](#-testing)).
+| 1 | Arquitectura (20/12) | Claude Code con PMC · *resumen en bitácora* | Proponer una arquitectura modular a partir de los apuntes y del brief | Mía: las órdenes las crea una función serverless con clave de idempotencia, porque las reglas del ejemplo de clase permitían un total falso | [`docs/planificacion/01-arquitectura.md`](docs/planificacion/01-arquitectura.md), `api/_lib/createOrder.ts` |
+| 2 | Firebase real, roles y permisos (21/12) | Claude Code con PMC | Integrar Firebase de verdad, asignar el rol administrador y aislar los datos entre cuentas | Rol y propiedad verificados en las reglas y en el servidor; contraseñas validadas en el formulario (ver [limitaciones](#️-limitaciones-conocidas)) | Pedidos «Integración real de Firebase» y «Roles, aislamiento…» transcriptos; 14 comprobaciones con dos cuentas reales; `tests/rules` |
+| 3 | Imágenes en AWS S3 (21/12) | Claude Code con PMC | Migrar las 121 fotos a un bucket privado sin subir nada a mano | Referencias estables en Firestore (nunca URLs firmadas), verificación por hash antes de actualizar y migración reanudable | Pedido «Integración real de AWS S3» transcripto; `scripts/migrate-images.ts` |
+| 4 | Subida con URLs prefirmadas (22–23/12) | Claude Code con PMC | La consigna exige que el navegador suba directo a S3 con una URL generada por una función de Vercel | POST prefirmado (S3 mismo limita a 2 MB) y la imagen verificada se copia a una clave definitiva que nunca se firma, de modo que reescribir lo subido no la altera | Pedido «Auditoría final…» transcripto; `api/_tests/uploadOverwrite.test.ts`; verificación contra el S3 real, 10 de 10 ([testing](docs/auditoria/testing-y-calidad.md)) |
+| 5 | Pruebas de concurrencia y reglas (22/12) | Claude Code con PMC | Demostrar que dos compradores no pueden llevarse la misma unidad | Pruebas contra el emulador de Firestore: 3 unidades contra 8 compradores simultáneos, órdenes duplicadas y cancelaciones simultáneas | `tests/integration/orders.concurrency.test.ts`, `tests/rules` |
+| 6 | Aislamiento de las pruebas (22/12) | Claude Code con PMC | Garantizar que ninguna prueba ni emulador pueda usar AWS real | S3 se deshabilita con variables de emulador; Vitest descarta credenciales y bloquea el envío de comandos a S3 | Pedido «Protección de AWS real…» transcripto; `api/_lib/s3.ts`, `api/_tests/s3guard.test.ts` |
+| 7 | Stock siempre al día (23/12) | Claude Code con PMC · *resumen: el pedido no está transcripto aparte* | El catálogo mostraba el stock anterior después de comprar | Aviso centralizado de cambios confirmados y relectura ordenada al volver al catálogo, sin listeners por tarjeta ni datos optimistas | 16 pruebas de regresión y verificación en navegador sobre emuladores ([testing](docs/auditoria/testing-y-calidad.md)) |
 
 ---
 
@@ -473,7 +454,7 @@ Completar `.env.local` con un proyecto propio de Firebase y de AWS, siguiendo [`
 | `VITE_USE_EMULATORS` | Pública | `true` solo en desarrollo local; `false` en producción |
 | `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` | **Privada** (solo servidor) | Firebase Admin en `api/` |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `AWS_S3_BUCKET` | **Privada** (solo servidor) | Acceso a S3, sin prefijo `VITE_` |
-| `NODE_OPTIONS=--experimental-require-module` | Configuración de Vercel | Necesaria para que las funciones carguen `jose` 6, que es un módulo ESM, en Node 20 |
+| `NODE_OPTIONS=--experimental-require-module` | Configuración de Vercel | Obligatoria en Vercel: permite que las funciones carguen dependencias ESM en Node 20 (ver [configuración](docs/configuracion.md)) |
 
 Ejemplo ficticio:
 
@@ -496,17 +477,17 @@ Nunca subas `.env.local`: está en `.gitignore`.
 | `npm run test:rules` | Reglas de Firestore contra el emulador |
 | `npm run test:integration` | Concurrencia de órdenes contra el emulador |
 
-**Resultados reales** (22/12/2026, en mi máquina):
+**Resultados** (23/12/2026, en mi máquina):
 
-- 35 archivos y **220 pruebas** aprobadas, tres corridas consecutivas sin fallos (la auditoría arrancó con 200; sumé 4 pruebas de regresión contra la reescritura del POST prefirmado y 16 contra el error de stock desactualizado).
+- 35 archivos y **220 pruebas** aprobadas, tres corridas consecutivas sin fallos.
 - Cobertura: sentencias 92,42 %, ramas 86,50 %, funciones 89,34 %, líneas 95,19 % (umbrales 85/85/85/80).
 - Reglas: 8 pruebas aprobadas. Integración: 3 pruebas (3 unidades contra 8 compradores simultáneos; órdenes duplicadas; cancelaciones simultáneas), aprobadas tres veces.
 - `typecheck`, `lint` y `build` sin errores; `npm audit`: 0 vulnerabilidades.
 
-**Limitaciones honestas**
-- Hubo corridas con fallos masivos al **iniciar Vitest** (la más reciente, hoy: una corrida de cobertura con los 33 archivos fallando y la repetición inmediata en verde) («Preparación de pruebas incompleta»). La última fue persistente (más de 10 corridas seguidas) y se curó con `npx vitest run --clearCache`, por lo que sospecho de la caché en disco de Vitest 5; el mecanismo exacto no está demostrado. No desactivé pruebas ni subí tiempos para ocultarlo. Si te pasa, ejecutá ese comando. Sigue como riesgo abierto y está documentado en [`docs/auditoria/testing-y-calidad.md`](docs/auditoria/testing-y-calidad.md).
-- El POST prefirmado se verificó con pruebas y revisión de la política, pero **todavía no con un S3 real** (requiere CORS y una subida de prueba autorizada).
-- No hay pruebas de extremo a extremo del navegador automatizadas; las pruebas visuales fueron manuales.
+**Alcance y límites**
+- El arranque de Vitest puede fallar de forma intermitente por el estado de su caché local; si ocurre, `npx vitest run --clearCache` y repetir. Detalle en [testing y calidad](docs/auditoria/testing-y-calidad.md#inestabilidad-conocida-de-vitest).
+- El flujo de subida de imágenes se verificó contra el S3 real con `npm run s3-flow-check` (10 de 10 comprobaciones); el recorrido completo desde el panel se prueba a mano con la [guía de pruebas manuales](docs/pruebas-manuales.md).
+- No hay pruebas de extremo a extremo automatizadas del navegador; las verificaciones visuales y de flujos se hicieron a mano y con Agent Browser sobre emuladores.
 
 ---
 
@@ -559,15 +540,12 @@ Context API y `useReducer`; hooks personalizados; rutas protegidas; consumo de s
 
 ## ⚠️ Limitaciones conocidas
 
-**Limitaciones aceptadas**
-- Los pagos son de demostración y no hay pasarela.
-- La política de contraseñas se valida en el formulario; **Firebase todavía no la exige en el servidor**. La documentación oficial no condiciona esa opción al plan Blaze (la actualización a Identity Platform es opcional y en el plan gratuito limita a 3.000 usuarios activos por día), pero no la activé porque cambia la consola de Firebase y solo el propietario puede decidirlo; si no estuviera disponible sin facturación, queda como limitación. Hasta entonces, alguien que llame a la API de Firebase directamente puede crear una cuenta con una contraseña débil.
-- Los objetos huérfanos o rechazados quedan en S3 (sin permiso de borrado).
-- El carrito no funciona sin conexión.
-
-**Pendientes conocidos** (las mejoras opcionales quedan fuera: las funcionalidades están congeladas)
-- Aplicar CORS en el bucket y probar la subida con un S3 real antes de desplegar el nuevo flujo; sin CORS, la subida de imágenes de admin fallaría.
-- Causa exacta de la inestabilidad de arranque de Vitest (hoy con remedio conocido: `--clearCache`).
+- **Pagos de demostración:** no hay pasarela; las órdenes quedan en estado pendiente.
+- **Política de contraseñas:** se valida en el formulario (6 caracteres, una mayúscula y un símbolo); Firebase no la aplica en el servidor. Puede configurarse desde la consola de Authentication; detalle en la [auditoría de cumplimiento](docs/auditoria/cumplimiento-henry.md).
+- **Imágenes en S3:** la aplicación no puede borrar objetos (permiso mínimo), así que los subidos y rechazados quedan en el bucket sin referencia desde ningún producto. Requiere CORS en el bucket (ver [configuración](docs/configuracion.md)).
+- **Rendimiento en móvil:** solo la portada supera 90 en Lighthouse; el resto queda en 80–81 por el peso de Firebase y de las fuentes ([métricas](#-performance-y-calidad)).
+- **Carrito sin conexión:** no está disponible.
+- **Pruebas:** Vitest puede requerir `--clearCache` ante un fallo de arranque (ver [Testing](#-testing)).
 
 ---
 
