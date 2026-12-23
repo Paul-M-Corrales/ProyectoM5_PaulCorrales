@@ -20,7 +20,7 @@ const snapshot = (path: string) => ({
 });
 
 export function ref(path: string) {
-  return { path, id: path.split("/")[1]!, get: async () => snapshot(path) };
+  return { path, id: path.split("/")[1]!, get: async () => snapshot(path), set: async (data: Data) => void docs.set(path, data) };
 }
 
 type Ref = ReturnType<typeof ref>;

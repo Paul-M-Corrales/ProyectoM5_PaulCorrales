@@ -28,7 +28,9 @@ beforeAll(() => {
   try {
     void (expect(null) as unknown as Record<string, unknown>).toBeInTheDocument;
   } catch (cause) {
-    throw new Error("Preparación de pruebas incompleta: los matchers de @testing-library/jest-dom no están registrados en este proceso de Vitest.", { cause });
+    const { pid, env } = (globalThis as unknown as { process: { pid: number; env: Record<string, string | undefined> } }).process;
+    // pid y worker permiten ver si el proceso ya había ejecutado otro archivo (módulos nativos reutilizados).
+    throw new Error(`Preparación de pruebas incompleta: los matchers de @testing-library/jest-dom no están registrados en este proceso de Vitest (pid ${pid}, worker ${env.VITEST_WORKER_ID ?? "?"}, pool ${env.VITEST_POOL_ID ?? "?"}).`, { cause });
   }
 });
 
