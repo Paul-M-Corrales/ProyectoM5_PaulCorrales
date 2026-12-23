@@ -1,4 +1,4 @@
-import { rawHandler } from "./_lib/http.js";
-import { uploadImage } from "./_lib/uploadImage.js";
+import { handler } from "./_lib/http.js";
+import { requestUpload } from "./_lib/uploadImage.js";
 
-export const POST = rawHandler(uploadImage);
+export const POST = handler(requestUpload);

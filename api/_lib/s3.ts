@@ -26,6 +26,17 @@ export function s3Config(env: NodeJS.ProcessEnv = process.env): S3Config | null 
 
 export const s3Client = ({ region }: S3Config) => new S3Client({ region, requestChecksumCalculation: "WHEN_REQUIRED" });
 
+/**
+ * Zona de paso: S3 recibe aquí el POST prefirmado. La firma sigue vigente unos segundos y permite volver a escribir esa
+ * clave, así que nada de esta zona se sirve ni se guarda en un producto: `confirmUpload` copia lo verificado a una clave
+ * definitiva que nunca se firma. `isProductKey` no acepta estas claves (no admite «/» dentro del nombre).
+ */
+export const STAGING_PREFIX = `${PRODUCT_PREFIX}uploads/`;
+const STAGING_KEY = /^products\/uploads\/([0-9a-f-]{36})\.(jpg|png|webp)$/;
+
+/** Identificador de una clave de la zona de paso; null si no lo es. */
+export const stagingId = (key: unknown): string | null => (typeof key === "string" ? STAGING_KEY.exec(key)?.[1] ?? null : null);
+
 const PRODUCT_KEY = /^products\/[A-Za-z0-9_-]{1,100}\.(jpg|png|webp)$/;
 
 export const isProductKey = (key: unknown): key is string => typeof key === "string" && PRODUCT_KEY.test(key);

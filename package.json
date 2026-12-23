@@ -17,13 +17,16 @@
     "test:coverage": "vitest run --coverage",
     "emulators": "npx -y firebase-tools@14 emulators:start --project demo-tercer-mando",
     "test:rules": "npx -y firebase-tools@14 emulators:exec --only firestore --project demo-tercer-mando \"vitest run -c vitest.rules.config.ts\"",
+    "test:integration": "npx -y firebase-tools@14 emulators:exec --only firestore --project demo-tercer-mando \"vitest run -c vitest.integration.config.ts\"",
     "migrate-images": "tsx --env-file-if-exists=.env.local scripts/migrate-images.ts",
+    "s3-flow-check": "tsx --env-file-if-exists=.env.local scripts/s3-flow-check.ts",
     "s3-check": "tsx --env-file-if-exists=.env.local scripts/s3-check.ts",
     "seed": "tsx --env-file-if-exists=.env.local scripts/seed.ts",
     "set-admin": "tsx --env-file-if-exists=.env.local scripts/set-admin.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1194.0",
+    "@aws-sdk/s3-presigned-post": "^3.1196.0",
     "@aws-sdk/s3-request-presigner": "^3.1194.0",
     "firebase": "^13.5.1",
     "firebase-admin": "^14.7.0",
