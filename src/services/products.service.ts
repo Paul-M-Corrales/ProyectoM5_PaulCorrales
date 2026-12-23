@@ -16,7 +16,8 @@ const SORTS = {
   "price-desc": ["price", "desc"],
 } as const;
 
-export async function listProducts(filters: CatalogFilters, cursor: Cursor) {
+/** `size` permite releer de una vez todo lo que ya se mostró (por defecto, una página). */
+export async function listProducts(filters: CatalogFilters, cursor: Cursor, size = PAGE_SIZE) {
   const token = queryToken(filters.search);
   const [field, direction] = SORTS[filters.sort];
   const constraints: QueryConstraint[] = [where("active", "==", true)];
@@ -24,14 +25,14 @@ export async function listProducts(filters: CatalogFilters, cursor: Cursor) {
   if (token) constraints.push(where("searchTokens", "array-contains", token));
   constraints.push(orderBy(field, direction));
   if (cursor) constraints.push(startAfter(cursor));
-  constraints.push(limit(PAGE_SIZE + 1));
+  constraints.push(limit(size + 1));
 
   const { docs } = await getDocs(query(collection(db, "products"), ...constraints));
-  const page = docs.slice(0, PAGE_SIZE);
+  const page = docs.slice(0, size);
   return {
     items: page.map((d) => toEntity<Product>(d)).filter((p) => matchesSearch(p.searchTokens, filters.search)),
     cursor: page.at(-1) ?? null,
-    hasMore: docs.length > PAGE_SIZE,
+    hasMore: docs.length > size,
   };
 }
 

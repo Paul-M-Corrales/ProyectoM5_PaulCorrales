@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { PageBackdrop } from "../components/commerce/PageBackdrop";
 import { CatalogFiltersBar } from "../components/commerce/CatalogFiltersBar";
 import { ProductGrid } from "../components/commerce/ProductGrid";
@@ -8,7 +9,9 @@ import { backdropForCategory } from "../config/backdrops";
 import { useCatalog } from "../contexts/catalog/useCatalog";
 
 export function CatalogPage() {
-  const { items, filters, status, hasMore, setFilters, loadMore, reload } = useCatalog();
+  const { items, filters, status, hasMore, setFilters, loadMore, reload, revalidate } = useCatalog();
+  // Al mostrar el catálogo (o si el servidor cambió mientras estaba abierto) se vuelve a leer lo que haya cambiado.
+  useEffect(() => revalidate(), [revalidate]);
 
   return (
     <>

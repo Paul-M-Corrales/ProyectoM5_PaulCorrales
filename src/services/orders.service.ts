@@ -4,6 +4,7 @@ import {
 import { db } from "../config/firebase";
 import type { NewOrderRequest, Order, OrderStatus } from "../types/order.types";
 import { apiPost } from "./api.client";
+import { afterCatalogChange } from "./catalogSync";
 import { toEntity } from "./mappers";
 
 export interface OrderQuery {
@@ -36,7 +37,8 @@ export function observeOrder(id: string, onData: (order: Order | null) => void, 
   );
 }
 
-export const createOrder = (request: NewOrderRequest) => apiPost<{ orderId: string }>("orders", request);
+// Crear u operar una orden cambia el stock en el servidor: el catálogo debe volver a leerlo.
+export const createOrder = (request: NewOrderRequest) => afterCatalogChange(apiPost<{ orderId: string }>("orders", request));
 
 export const changeOrderStatus = (orderId: string, status: OrderStatus) =>
-  apiPost<{ status: OrderStatus }>("order-status", { orderId, status });
+  afterCatalogChange(apiPost<{ status: OrderStatus }>("order-status", { orderId, status }));

@@ -30,7 +30,7 @@ Elegí un producto barato con stock suficiente y anotá su stock inicial.
 4. En **Checkout** completá el envío y presioná *Revisar compra*: se abre el modal «Revisá tu compra» con comprador, envío, productos y total. «Modificar mis datos» vuelve al formulario sin perder lo escrito.
 5. Confirmá. Debe aparecer «Compra registrada» con número de orden, total y estado **pendiente**, y el carrito debe quedar vacío. Hacer doble clic en *Confirmar* no debe crear dos órdenes.
 6. En **Mis compras** debe verse la orden; abrí su detalle.
-7. Volvé a abrir el producto: el stock debe haber bajado exactamente lo comprado.
+7. Volvé a abrir el producto **y el catálogo, sin recargar la página**: el stock debe haber bajado exactamente lo comprado en los dos lugares (tras una compra de 1 unidad con stock 2 debe leerse «Queda 1»; si era la última unidad, «Sin stock» con el botón deshabilitado).
 8. Con la cuenta admin, en **Admin → Órdenes**: pasá la orden a *En proceso*. Para revertir la prueba, **cancelá** la orden: el stock vuelve al valor inicial.
 9. Opcional: con una orden completada, dejá una reseña (1 a 5) en el producto; solo debe permitirse una por producto.
 

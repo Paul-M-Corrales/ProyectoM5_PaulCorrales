@@ -41,6 +41,7 @@ Todo el catálogo —121 productos en 12 categorías— usa fotografías de lice
 - Paginación con cursores de Firestore: 24 productos por página y botón «Ver más productos».
 - Detalle con especificaciones, disponibilidad y stock; los productos inactivos no aparecen ni se pueden comprar.
 - Fondo ilustrado distinto por categoría, sin recargar la página.
+- El stock visible se mantiene al día sin recargar: después de una compra, una cancelación o una edición de producto, el catálogo vuelve a leer lo que ya mostraba (con los mismos filtros, orden y búsqueda) al volver a abrirlo.
 
 ### Favoritos
 - Se guardan por usuario en Firestore y no se ven entre cuentas.
@@ -123,7 +124,7 @@ Revisé la instalación y el registro de la sesión antes de escribir esto:
 | **La IA propone** | Alternativas, diagnósticos, riesgos y plan de pruebas. Ejemplo: advertir que las reglas de Firestore del ejemplo de clase permitían un total falso en una orden. |
 | **Claude Code implementa** | Código, pruebas, scripts, documentación y verificaciones, dentro del alcance que le dejo. |
 | **La revisión** | Leo los resultados, miro las pantallas, rechazo lo que no me convence y pido evidencia: pruebas, mediciones, capturas. |
-| **Qué valida las decisiones** | 204 pruebas automáticas, pruebas de reglas y de concurrencia contra emuladores, `typecheck`, `lint`, build, auditoría de dependencias y Lighthouse. |
+| **Qué valida las decisiones** | 220 pruebas automáticas, pruebas de reglas y de concurrencia contra emuladores, `typecheck`, `lint`, build, auditoría de dependencias y Lighthouse. |
 
 ### Intervenciones documentadas
 
@@ -369,7 +370,9 @@ const clamp = (quantity: number, stock: number) =>
   Math.max(0, Math.min(Math.trunc(quantity), stock, MAX_QUANTITY));
 ```
 
-La persistencia está separada del reducer (`useCartPersistence`), así el reducer se prueba sin red. El precio y el stock **no** se guardan en el carrito: se leen del catálogo vigente, y el total definitivo lo calcula el servidor.
+**Frescura del catálogo.** El catálogo se lee por páginas con `getDocs` y vive en un contexto que sobrevive a la navegación, así que antes de la corrección de diciembre mostraba el stock de la primera lectura hasta recargar la página (detectado en mis pruebas manuales en producción). Ahora los servicios que cambian stock o productos (`createOrder`, `changeOrderStatus`, `createProduct`, `updateProduct`, `deleteProduct`) avisan, solo después de una operación confirmada, mediante `src/services/catalogSync.ts`. El `CatalogProvider` tiene un único oyente, marca el catálogo como viejo y `CatalogPage` lo relee desde el servidor al mostrarse (la misma extensión, filtros, orden y búsqueda; sin pantalla de carga, sin datos optimistas y descartando respuestas viejas). Si no hubo avisos, solo relee pasados 2 minutos.
+
+La persistencia del carrito está separada del reducer (`useCartPersistence`), así el reducer se prueba sin red. El precio y el stock **no** se guardan en el carrito: se leen del catálogo vigente, y el total definitivo lo calcula el servidor.
 
 ---
 
@@ -495,8 +498,8 @@ Nunca subas `.env.local`: está en `.gitignore`.
 
 **Resultados reales** (22/12/2026, en mi máquina):
 
-- 33 archivos y **204 pruebas** aprobadas, tres corridas consecutivas sin fallos (la auditoría arrancó con 200; sumé 4 pruebas de regresión contra la reescritura del POST prefirmado).
-- Cobertura: sentencias 92,04 %, ramas 85,98 %, funciones 88,88 %, líneas 94,76 % (umbrales 85/85/85/80).
+- 35 archivos y **220 pruebas** aprobadas, tres corridas consecutivas sin fallos (la auditoría arrancó con 200; sumé 4 pruebas de regresión contra la reescritura del POST prefirmado y 16 contra el error de stock desactualizado).
+- Cobertura: sentencias 92,42 %, ramas 86,50 %, funciones 89,34 %, líneas 95,19 % (umbrales 85/85/85/80).
 - Reglas: 8 pruebas aprobadas. Integración: 3 pruebas (3 unidades contra 8 compradores simultáneos; órdenes duplicadas; cancelaciones simultáneas), aprobadas tres veces.
 - `typecheck`, `lint` y `build` sin errores; `npm audit`: 0 vulnerabilidades.
 

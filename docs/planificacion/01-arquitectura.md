@@ -70,3 +70,4 @@ Los apuntes simplifican a propósito. Para cumplir los requisitos de seguridad p
 - Desarrollo local con `vercel dev` en el puerto 3000 para probar `api/`.
 - Commits con la identidad Git ya configurada, sin coautorías de IA; CI revisa los mensajes del historial.
 - Bitácora de IA en `docs/bitacora-ia.md`, con entradas anotadas cuando ocurren.
+- Frescura del catálogo (23/12): los servicios que cambian stock o productos avisan por `src/services/catalogSync.ts` tras una operación confirmada; `CatalogProvider` marca el catálogo como viejo y `CatalogPage` lo relee desde el servidor al mostrarse. Se descartó un `onSnapshot` por tarjeta (conexiones y lecturas) y la actualización optimista (mostraría valores que el servidor puede rechazar).

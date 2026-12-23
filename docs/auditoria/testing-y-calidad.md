@@ -11,7 +11,7 @@ aquí se resumen sin retocar.
 | `npm ci` | instalación limpia, 0 vulnerabilidades reportadas |
 | `npm run typecheck` | sin errores (TypeScript estricto) |
 | `npm run lint` | sin errores ni advertencias (incluye `no-explicit-any` y `max-lines: 180`) |
-| `npm run test:coverage` | **33 archivos, 204 pruebas, todas en verde** (cierre del 22/12; la primera medición de la auditoría fue 32/200, antes de las 4 pruebas de regresión de `uploadOverwrite`); umbrales 85/85/85/80 cumplidos |
+| `npm run test:coverage` | **35 archivos, 220 pruebas, todas en verde** (cierre del 23/12, tras la corrección de stock; 33/204 el 22/12; la primera medición de la auditoría fue 32/200, antes de las 4 pruebas de regresión de `uploadOverwrite`); umbrales 85/85/85/80 cumplidos |
 | `npm run test:rules` | 2 archivos, **8 pruebas** de reglas de Firestore, en verde |
 | `npm run test:integration` | 1 archivo, **3 pruebas** contra el emulador de Firestore (concurrencia), en verde; **3 corridas consecutivas** en verde |
 | `npm run build` | correcto; aviso de Vite por el chunk de Firebase (587 kB, 176 kB gzip) |
@@ -33,7 +33,7 @@ aquí se resumen sin retocar.
 
 | Sentencias | Ramas | Funciones | Líneas |
 |---|---|---|---|
-| 92,04 % | 85,98 % | 88,88 % | 94,76 % |
+| 92,42 % | 86,50 % | 89,34 % | 95,19 % |
 
 Por área (líneas): `utils` 99,1 · `hooks` 98,0 · `contexts/cart` 98,6 · `routes` 100 · `components/checkout` 100 · `pages/admin` 96,4 · `services` 91,6 · `pages` 87,9 · `api/_lib` 92,3.
 Límites: `api/_lib/admin.ts` figura con 0 % porque todas las pruebas lo reemplazan por un doble (es el arranque de Firebase Admin); `services` tiene 69,8 % de ramas
@@ -139,3 +139,36 @@ No se hizo una auditoría con lector de pantalla real.
 
 Objetos creados (los dos autorizados, sin borrar nada, sin tocar productos ni IAM): `products/uploads/1c7f8fcd-66f9-48c0-b75c-1fa103a60da5.png` y `products/verificacion-1c7f8fcd-66f9-48c0-b75c-1fa103a60da5.png`.
 Límite: se probó el comportamiento de S3 con el mismo código de firma que usa la API; el recorrido completo desde el navegador (admin → `/api/upload` → S3 → `/api/upload-confirm`) se verifica después del despliegue.
+
+## Sincronización del stock visible (23/12/2026)
+
+**Defecto** (hallado por el propietario en pruebas manuales en producción): tras comprar 1 unidad de un producto con stock 2, el catálogo seguía mostrando 2 hasta recargar la página; el stock en Firestore era correcto.
+**Causa:** `CatalogProvider` lee con `getDocs` una sola vez (y al cambiar filtros) y vive por encima del router, así que sobrevive a la navegación; nadie le avisaba de la compra. La ficha del producto y el carrito usan `onSnapshot` y no tenían el problema. El backend (transacción) no tenía ningún defecto.
+**Corrección:** aviso centralizado de cambios confirmados (`src/services/catalogSync.ts`), marca de «viejo» en el reducer y relectura silenciosa y ordenada al mostrar el catálogo (detalle en la bitácora, entrada 18). Sin dependencias nuevas ni cambios de diseño.
+
+| Prueba de regresión | Archivo |
+|---|---|
+| Stock 2 → 1 tras una compra; el catálogo no relee de más (2 lecturas en total) | `src/routes/stockSync.test.tsx` |
+| Stock 1 → 0: «Sin stock» y botón de compra deshabilitado | ídem |
+| Recorrido catálogo → favoritos → mis compras → catálogo | ídem |
+| Compra rechazada (409): el stock visible no cambia y no hay lecturas extra | ídem |
+| Cancelación de una orden devuelve el stock | ídem |
+| Edición administrativa de stock reflejada al volver | ídem |
+| Sin avisos no se lee; avisos juntos = una lectura; sin pantalla de carga | `src/contexts/catalog/catalogFreshness.test.tsx` |
+| Filtros, orden y extensión paginada conservados al releer | ídem |
+| Respuesta lenta y vieja no pisa a una más reciente (cambio de filtros) | ídem |
+| Aviso durante una lectura en vuelo: esa lectura no deja «al día» | ídem |
+| Falla de la relectura: se conserva lo mostrado, sin bucle | ídem |
+| Edad máxima de 2 minutos; sin oyentes tras desmontar; reducer | ídem |
+
+Comprobación de que las pruebas detectan el defecto: con el efecto de revalidación de `CatalogPage` desactivado fallan 5 de las 6 pruebas de interfaz (la sexta, la compra rechazada, no depende de la corrección).
+
+**Verificación en emuladores y navegador, sin recargar** (Firebase Auth y Firestore en emuladores con proyecto `demo-tercer-mando`, S3 deshabilitado, app en `127.0.0.1:5173`, Agent Browser 0.41.2 con sesión aislada; cuenta ficticia; producto «Arcade sin palanca Nodo para Switch» con stock 2): ingreso → catálogo («Quedan 2») → carrito → checkout → confirmar → «Compra registrada» → Catálogo. Resultados guardados en `scratchpad/qa-stock`:
+
+| Corrida | Stock visible al volver al catálogo | Recarga de la página |
+|---|---|---|
+| Control, con la corrección desactivada | **Quedan 2** (error reproducido) | no |
+| Con la corrección | **Queda 1** | no (marcador `window` intacto) |
+
+Sin errores de página; la consola solo mostró mensajes de Vite y de React DevTools. Límites: un solo producto y una sola cuenta; navegador Chrome en Windows; el backend de la prueba es un emulador, no producción (no se escribió nada en producción). Procesos propios (Vite y emuladores) detenidos y puertos verificados libres.
+Cierre: typecheck y lint sin errores; 3 corridas completas (35 archivos, 220 pruebas); cobertura 92,42 / 86,50 / 89,34 / 95,19 %; reglas 8 pruebas; integración 3 pruebas; build correcto; `npm audit` 0 vulnerabilidades.

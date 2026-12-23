@@ -2,6 +2,7 @@ import { addDoc, collection, deleteDoc, doc, serverTimestamp, updateDoc } from "
 import { db } from "../config/firebase";
 import type { ProductInput } from "../types/product.types";
 import { buildSearchTokens, normalize } from "../utils/search";
+import { afterCatalogChange } from "./catalogSync";
 
 const withIndexes = (input: ProductInput) => ({
   ...input,
@@ -10,7 +11,7 @@ const withIndexes = (input: ProductInput) => ({
   updatedAt: serverTimestamp(),
 });
 
-export async function createProduct(input: ProductInput): Promise<void> {
+async function insertProduct(input: ProductInput): Promise<void> {
   await addDoc(collection(db, "products"), {
     ...withIndexes(input),
     ratingSum: 0,
@@ -19,7 +20,9 @@ export async function createProduct(input: ProductInput): Promise<void> {
   });
 }
 
-export const updateProduct = (id: string, input: ProductInput) =>
-  updateDoc(doc(db, "products", id), withIndexes(input));
+export const createProduct = (input: ProductInput) => afterCatalogChange(insertProduct(input));
 
-export const deleteProduct = (id: string) => deleteDoc(doc(db, "products", id));
+export const updateProduct = (id: string, input: ProductInput) =>
+  afterCatalogChange(updateDoc(doc(db, "products", id), withIndexes(input)));
+
+export const deleteProduct = (id: string) => afterCatalogChange(deleteDoc(doc(db, "products", id)));
