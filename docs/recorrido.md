@@ -10,11 +10,12 @@ Cada flujo se lee de izquierda a derecha: interfaz → estado → servicio → b
 | Detalle | `pages/ProductPage` → `hooks/useSubscription` → `observeProduct` (`onSnapshot`) |
 | Favoritos | `components/commerce/FavoriteButton` → `contexts/favorites/FavoritesProvider` → `services/favorites.service` |
 | Carrito | `pages/CartPage` → `contexts/cart/CartProvider` → `cartReducer`, `cart.selectors`, `useCartPersistence` → `services/cart.service` |
-| Checkout | `pages/CheckoutPage` → `services/orders.service` → `api/orders.ts` → `api/_lib/createOrder` (transacción) |
+| Checkout | `pages/CheckoutPage` → `components/checkout/ShippingForm`, `ConfirmPurchaseModal` → `services/orders.service` → `api/orders.ts` → `api/_lib/createOrder` (transacción) → `components/checkout/PurchaseConfirmation` |
 | Historial | `pages/OrdersPage`, `OrderDetailPage` → `hooks/useOrders` → `observeOrders` |
 | Estados de orden | `components/admin/OrderRow` → `api/order-status.ts` → `api/_lib/changeStatus` → `utils/order-status` |
 | CRUD de productos | `pages/admin/ProductFormPage` → `components/admin/ProductForm` → `services/productAdmin.service` |
-| Imágenes | `components/admin/ImageUploader` + `hooks/useImageUpload` → `services/upload.service` → `api/upload` → `api/_lib/uploadImage` → S3 (lectura: `api/image` → `api/_lib/imageRedirect`) |
+| Imágenes | `components/admin/ImageUploader` + `hooks/useImageUpload` → `services/upload.service` → `api/upload` (`api/_lib/uploadImage`: POST prefirmado) → S3 directo → `api/upload-confirm` (`api/_lib/confirmUpload`) · lectura: `api/image` → `api/_lib/imageRedirect` |
+| Notificaciones | `hooks/useCartActions`, `FavoriteButton` → `contexts/toast/ToastProvider` → `components/feedback/Toast` |
 | Opiniones | `components/commerce/ReviewSection` → `api/_lib/saveReview` |
 | Analytics | `pages/admin/DashboardPage` → `utils/analytics` |
 

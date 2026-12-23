@@ -14,7 +14,7 @@ Regla: ningún componente importa Firebase ni hace `fetch`; todo pasa por `servi
 ## Estructura
 
 ```
-api/            upload.ts, image.ts, orders.ts, order-status.ts, reviews.ts, _lib/
+api/            upload.ts, upload-confirm.ts, image.ts, orders.ts, order-status.ts, reviews.ts, _lib/
 scripts/        seed.ts, set-admin.ts, catalog/ (datos por categoría)
 public/
 src/
@@ -50,8 +50,10 @@ Los apuntes simplifican a propósito. Para cumplir los requisitos de seguridad p
 2. **Estados validados en el servidor.** `pending → processing | cancelled`, `processing → completed | cancelled`.
    `completed` y `cancelled` son finales. Cancelar devuelve el stock.
 3. **S3 con permisos mínimos.** En lugar de `AmazonS3FullAccess` y bucket público: bucket privado con acceso público bloqueado y usuario IAM
-   limitado a `products/*`. La escritura pasa por `api/upload` (rol admin, JPG/PNG/WebP de hasta 2 MB, bytes verificados) y la
+   limitado a `products/*`. La escritura pasa por `api/upload` (rol admin) y la
    lectura por `api/image`, que firma URLs temporales. En Firestore solo se guarda una referencia estable.
+   *Evolución (22/12/2026):* la primera versión recibía el archivo en la función y hacía `PutObject`; se reemplazó por un POST prefirmado
+   (el navegador sube directo a S3; S3 aplica clave, tipo y 1 B a 2 MB; `api/upload-confirm` verifica los bytes). Ver [configuración](../configuracion.md#imágenes-arquitectura).
 4. **Búsqueda por cualquier palabra.** La búsqueda por prefijo de `nameLower` no encuentra "G502" en "Logitech G502".
    `searchTokens` guarda prefijos de cada palabra y se combina con categoría y paginación.
 
