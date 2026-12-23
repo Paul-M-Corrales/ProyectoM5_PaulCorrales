@@ -62,6 +62,21 @@ Herramienta: Lighthouse 13.9.1 por línea de comandos, Chrome 159 sin interfaz, 
 con estrangulamiento simulado por defecto. Móvil: emulación de 412×823 px, 4G lenta. Escritorio: preajuste *desktop*. Una sola ejecución por página y modo (las cifras de rendimiento varían entre ejecuciones).
 Fecha: 22/12/2026, entre las 23:25 y las 23:33 UTC. Sin sesión iniciada: las pantallas protegidas y el panel de administración no se auditaron con Lighthouse.
 
+**Producción, DESPUÉS del despliegue de las correcciones (commit `d6e4012`, 23/12/2026, 00:3x a 00:5x UTC; mismas condiciones; informes JSON guardados fuera del repositorio):**
+
+| Página | Dispositivo | Performance | Accesibilidad | Buenas prácticas | SEO | LCP | CLS |
+|---|---|---|---|---|---|---|---|
+| `/` | Móvil | 94 | 100 | 100 | 100 | 2,9 s | 0,033 |
+| `/` | Escritorio | 98 | 100 | 100 | 100 | 0,8 s | 0,083 |
+| `/ingresar` | Móvil | 81 | 100 | 100 | 100 | 3,7 s | 0 |
+| `/ingresar` | Escritorio | 100 | 100 | 100 | 100 | 0,6 s | 0 |
+| `/catalogo` | Móvil | 80 | 100 | 100 | 100 | 5,1 s | 0 |
+| `/catalogo` | Escritorio | 94 | 100 | 100 | 100 | 1,6 s | 0 |
+| `/producto/accesorios-01` | Móvil | 81 | 100 | 100 | 100 | 4,9 s | 0,04 |
+| `/producto/accesorios-01` | Escritorio | 94 | 100 | 100 | 100 | 1,6 s | 0 |
+
+Accesibilidad, buenas prácticas y SEO: 100 en las ocho. Rendimiento móvil por encima de 90 solo en la portada; el resto queda en 80–81. TBT ≤ 80 ms en todas; CLS ≤ 0,083.
+
 **Producción, antes de las correcciones de esta intervención (código publicado `a54a6ad`):**
 
 | Página | Modo | Rendimiento | Accesibilidad | Buenas prácticas | SEO | LCP | CLS |
@@ -93,7 +108,7 @@ Sin errores en consola en ninguna (auditoría `errors-in-console` aprobada).
 | `/catalogo` | móvil | 87 | 99 | 100 | 100 | 3,9 s | 0,003 |
 | `/catalogo` | escritorio | 99 | 99 | 100 | 100 | 1,0 s | 0 |
 
-(La accesibilidad 99 de esta tabla es anterior al cambio de encabezados.) **Falta repetir la medición en producción después del despliegue.**
+(La accesibilidad 99 de esta tabla es anterior al cambio de encabezados.) La medición en producción posterior al despliegue está en la primera tabla de esta sección.
 
 **Objetivo de 90 puntos.** Cumplen en producción accesibilidad, buenas prácticas y, salvo móvil, rendimiento de inicio, ingreso y producto en escritorio. No cumplen todavía el rendimiento móvil de
 `/ingresar` (82), producto (81) y catálogo (68). Lo que queda según Lighthouse: JavaScript sin usar (≈110 kB, sobre todo Firebase), hojas de estilo y tipografías que bloquean el render (≈840 ms estimados)

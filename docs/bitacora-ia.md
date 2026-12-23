@@ -135,3 +135,12 @@ Pedido del propietario: CORS exacto, protección de reutilización del POST, pol
 - **Congelamiento:** las mejoras opcionales propuestas (CSP, límite de peticiones, restricción de la clave web, reducción de Firebase) no se implementan, por decisión del propietario.
 
 - **Prueba contra S3 real (autorizada por el propietario tras aplicar el CORS):** `npm run s3-flow-check -- --confirmar-escritura`, 10/10 comprobaciones correctas (CORS, POST válido, copia condicionada por ETag, reescritura de la zona de paso sin efecto sobre la copia, rechazo de más de 2 MB y de tipo distinto). Dos objetos de 70 bytes creados, ninguno borrado, sin cambios de IAM ni de productos. Detalle en `docs/auditoria/testing-y-calidad.md`.
+
+## 17. Publicación y verificación en producción (22–23/12)
+
+- **Commits y push** (aprobados por el propietario): seis commits semánticos con su identidad y sin coautorías (`fb86ca0`, `6251f81`, `169422e`, `988c9d8`, `0b125de`, `d6e4012`). Antes del push: typecheck, lint, 204 pruebas, build y búsqueda de secretos en el diff, sin hallazgos.
+- **CI** (GitHub Actions, ejecución 7): completada con éxito. **Vercel:** despliegue de producción en estado Ready, creado al hacer el push.
+- **Funciones serverless:** `/api/upload`, `/api/upload-confirm`, `/api/orders`, `/api/order-status` y `/api/reviews` responden 401 sin sesión (sin crear nada); `/api/image` sin clave responde 400.
+- **Imágenes:** las 122 referencias de producto (121 migradas más la de un producto de prueba creado por el propietario con el flujo anterior) redirigen a una URL firmada que entrega un `image/jpeg` o `image/png` válido.
+- **Lighthouse en producción** tras el despliegue: ver `docs/auditoria/testing-y-calidad.md`. No se crearon órdenes, no se modificó stock ni se subieron archivos en producción.
+- Se agregó `docs/pruebas-manuales.md` con la guía para que el propietario pruebe la subida desde el panel y la compra.

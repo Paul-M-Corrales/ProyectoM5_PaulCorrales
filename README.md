@@ -520,21 +520,23 @@ Nunca subas `.env.local`: está en `.gitignore`.
 
 ## 📊 Performance y calidad
 
-Lighthouse 13.9.1 sobre producción (22/12/2026, Chrome headless, una corrida por página, sin sesión iniciada):
+Lighthouse 13.9.1 sobre **producción**, ya con las correcciones desplegadas (23/12/2026, 00:3x a 00:5x UTC; Chrome headless, estrangulamiento simulado, móvil 412×823 y preajuste de escritorio, una corrida por página, sin sesión iniciada):
 
-| Página | Dispositivo | Performance | Accesibilidad | Buenas prácticas | SEO |
-|---|---|---|---|---|---|
-| `/` | Móvil | 90 | 100 | 100 | 92 |
-| `/` | Escritorio | 98 | 100 | 100 | 92 |
-| `/ingresar` | Móvil | 82 | 100 | 100 | 92 |
-| `/ingresar` | Escritorio | 100 | 100 | 100 | 92 |
-| `/catalogo` | Móvil | 68 | 99 | 100 | 92 |
-| `/catalogo` | Escritorio | 70 | 99 | 100 | 92 |
-| `/producto/accesorios-01` | Móvil | 81 | 100 | 100 | 92 |
-| `/producto/accesorios-01` | Escritorio | 95 | 100 | 100 | 92 |
+| Página | Dispositivo | Performance | Accesibilidad | Buenas prácticas | SEO | LCP | CLS |
+|---|---|---|---|---|---|---|---|
+| `/` | Móvil | 94 | 100 | 100 | 100 | 2,9 s | 0,033 |
+| `/` | Escritorio | 98 | 100 | 100 | 100 | 0,8 s | 0,083 |
+| `/ingresar` | Móvil | 81 | 100 | 100 | 100 | 3,7 s | 0 |
+| `/ingresar` | Escritorio | 100 | 100 | 100 | 100 | 0,6 s | 0 |
+| `/catalogo` | Móvil | 80 | 100 | 100 | 100 | 5,1 s | 0 |
+| `/catalogo` | Escritorio | 94 | 100 | 100 | 100 | 1,6 s | 0 |
+| `/producto/accesorios-01` | Móvil | 81 | 100 | 100 | 100 | 4,9 s | 0,04 |
+| `/producto/accesorios-01` | Escritorio | 94 | 100 | 100 | 100 | 1,6 s | 0 |
 
-El catálogo era el punto débil (desplazamiento de diseño de 0,877 en escritorio, imagen principal con carga diferida, `robots.txt` que devolvía HTML y jerarquía de encabezados). Ya está corregido en el código: en una medición **local**, con imágenes estáticas y por tanto no equivalente a producción, el catálogo dio 87 en móvil y 99 en escritorio, con CLS de 0,003 y 0. **Falta volver a medir en producción después del próximo despliegue.**
-Deuda pendiente: JavaScript no usado de Firebase (~110 kB), CSS y fuentes que bloquean el renderizado, y el caché de la redirección de imágenes.
+- **Accesibilidad, buenas prácticas y SEO: 100 en las ocho mediciones.**
+- Mejoras frente a la medición previa a las correcciones: catálogo de 68 a 80 (móvil) y de 70 a 94 (escritorio), con el desplazamiento de diseño de 0,877 a 0; SEO de 92 a 100.
+- **Rendimiento móvil: solo la portada supera 90** (94). Ingreso, catálogo y detalle quedan en 80–81, con el LCP entre 3,7 y 5,1 s. No alcancé el objetivo de 90 en móvil: lo que queda (JavaScript de Firebase sin usar, ≈110 kB; CSS y fuentes que bloquean el render; la redirección de cada imagen a S3) exige dividir el paquete o autoalojar fuentes, cambios de ingeniería que dejé fuera al congelar las funcionalidades.
+- Una sola corrida por página: las cifras de rendimiento varían unos puntos entre corridas. Los informes completos y la comparación con la medición previa están en [`docs/auditoria/testing-y-calidad.md`](docs/auditoria/testing-y-calidad.md).
 
 ---
 
@@ -563,7 +565,6 @@ Context API y `useReducer`; hooks personalizados; rutas protegidas; consumo de s
 **Pendientes conocidos** (las mejoras opcionales quedan fuera: las funcionalidades están congeladas)
 - Aplicar CORS en el bucket y probar la subida con un S3 real antes de desplegar el nuevo flujo; sin CORS, la subida de imágenes de admin fallaría.
 - Causa exacta de la inestabilidad de arranque de Vitest (hoy con remedio conocido: `--clearCache`).
-- Medir de nuevo Lighthouse en producción.
 
 ---
 
@@ -571,7 +572,7 @@ Context API y `useReducer`; hooks personalizados; rutas protegidas; consumo de s
 
 - [Arquitectura](docs/planificacion/01-arquitectura.md) · [Configuración y servicios](docs/configuracion.md)
 - [Requisitos y matriz de aceptación](docs/planificacion/03-requisitos-y-aceptacion.md) · [Recorrido de la aplicación](docs/recorrido.md)
-- [Bitácora de IA](docs/bitacora-ia.md) · [Prompts verificados](docs/ia/prompts-verificados.md)
+- [Pruebas manuales en producción](docs/pruebas-manuales.md) · [Bitácora de IA](docs/bitacora-ia.md) · [Prompts verificados](docs/ia/prompts-verificados.md)
 - Auditorías: [cumplimiento](docs/auditoria/cumplimiento-henry.md), [seguridad](docs/auditoria/seguridad.md), [testing y calidad](docs/auditoria/testing-y-calidad.md)
 - [Créditos de las fotografías](public/catalog/credits.json) (también en `/creditos`)
 
