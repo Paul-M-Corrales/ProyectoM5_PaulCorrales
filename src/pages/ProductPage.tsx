@@ -31,7 +31,7 @@ export function ProductPage() {
   return (
     <>
       <article className="grid gap-8 md:grid-cols-2">
-        <ProductImage src={product.imageUrl} alt={product.name} />
+        <ProductImage src={product.imageUrl} alt={product.name} priority />
         <div className="grid content-start gap-4">
           <p className="text-muted">{product.brand}</p>
           <div className="flex items-start justify-between gap-3">

@@ -1,7 +1,8 @@
 import { PageBackdrop } from "../components/commerce/PageBackdrop";
 import { CatalogFiltersBar } from "../components/commerce/CatalogFiltersBar";
 import { ProductGrid } from "../components/commerce/ProductGrid";
-import { EmptyState, ErrorState, LoadingState } from "../components/feedback/States";
+import { ProductGridSkeleton } from "../components/commerce/ProductGridSkeleton";
+import { EmptyState, ErrorState } from "../components/feedback/States";
 import { Button } from "../components/ui/Button";
 import { backdropForCategory } from "../config/backdrops";
 import { useCatalog } from "../contexts/catalog/useCatalog";
@@ -14,7 +15,7 @@ export function CatalogPage() {
       <PageBackdrop name={backdropForCategory(filters.categoryId)} />
       <h1 className="mb-5 text-3xl">Catálogo</h1>
       <CatalogFiltersBar filters={filters} onChange={setFilters} />
-      {status === "loading" && <LoadingState label="Buscando productos…" />}
+      {status === "loading" && <ProductGridSkeleton />}
       {status === "error" && <ErrorState message="No pudimos cargar el catálogo." onRetry={reload} />}
       {status === "ready" && items.length === 0 && !hasMore && (
         <EmptyState title="No encontramos productos con esos filtros">
